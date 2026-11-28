@@ -296,3 +296,7 @@ fieldset{border:0;margin:0;padding:0}
 .taal [aria-current]{padding:6px 4px;border-bottom:2px solid var(--geel)}
 .taal span[aria-hidden]{color:var(--lijn)}
 @media (max-width:860px){.kop .wrap{flex-wrap:nowrap;gap:10px}.kop .logo{margin-right:auto}.taal{gap:2px;font-size:13px}.mnav summary{padding:0 14px}}
+.logo-oproep{background:#fff;border:1px dashed var(--lijn);border-radius:6px;padding:32px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.logo-oproep img{width:72px;height:auto}
+.logo-oproep .h3{margin:0;font-size:20px;font-weight:700}
+.logo-oproep p{margin:0}
