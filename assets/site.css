@@ -300,3 +300,9 @@ fieldset{border:0;margin:0;padding:0}
 .logo-oproep img{width:72px;height:auto}
 .logo-oproep .h3{margin:0;font-size:20px;font-weight:700}
 .logo-oproep p{margin:0}
+.vorig-titel{margin:40px 0 18px;font-size:20px;font-weight:700}
+.vorig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:240px;gap:14px}
+.vorig img,.vorig video{width:100%;height:100%;object-fit:cover;border-radius:6px;background:var(--licht)}
+.vorig video{grid-row:span 2}
+@media (max-width:720px){.vorig{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:180px}}
+@media (prefers-reduced-motion:reduce){.vorig video{animation:none}}
