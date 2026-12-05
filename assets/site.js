@@ -133,6 +133,8 @@
     a.addEventListener('click', function () {
       var r = document.querySelector('input[name="pakket"][value="' + a.getAttribute('data-pakket') + '"]');
       if (r) r.checked = true;
+      var t = document.querySelector('iframe[data-tally-partner]'), P = { 'Bouwsteen': 'Bouwsteen: in natura, vanaf €250 aan waarde', 'Sleuteldrager': 'Sleuteldrager: €500 per jaar', 'Hart van Temse': 'Hart van Temse: €1.500 per jaar plus in natura' };
+      if (t && P[a.getAttribute('data-pakket')]) { var u = new URL(t.getAttribute('src')); u.searchParams.set('pakket', P[a.getAttribute('data-pakket')]); t.setAttribute('src', u.toString()); }
     });
   });
 
