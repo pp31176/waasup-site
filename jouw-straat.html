@@ -50,11 +50,14 @@
 </section>
 <section class="sec licht" aria-labelledby="voortgang">
   <div class="wrap">
-    <div class="stack" style="gap:14px;margin-bottom:32px"><p class="kicker">Proefstraten</p><h2 id="voortgang" class="h2">Hoe ver staan we?</h2><p class="small">De streep toont hoeveel huizen al meededen. Bij de gele lijn gaat de straat open.</p></div>
-    <div class="voortgang"><div><div class="straat-rij"><strong>[Proefstraat 1] <em>· Temse-centrum</em></strong><span>6 van 40 huizen · nog 4 nodig</span></div>
-<div class="balk" role="img" aria-label="[Proefstraat 1]: 6 van 40 huizen deden mee, 15 procent"><i style="width:15%"></i><b></b></div></div><div><div class="straat-rij"><strong>[Proefstraat 2] <em>· Velle</em></strong><span>9 van 28 huizen · staat op de kaart</span></div>
-<div class="balk" role="img" aria-label="[Proefstraat 2]: 9 van 28 huizen deden mee, 32 procent"><i style="width:32%"></i><b></b></div></div><div><div class="straat-rij"><strong>[Proefstraat 3] <em>· Steendorp</em></strong><span>4 van 52 huizen · nog 9 nodig</span></div>
-<div class="balk" role="img" aria-label="[Proefstraat 3]: 4 van 52 huizen deden mee, 8 procent"><i style="width:8%"></i><b></b></div></div></div>
+    <div class="stack" style="gap:14px;margin-bottom:28px"><p class="kicker">Jouw straat</p><h2 id="voortgang" class="h2">Hoe ver staat jouw straat?</h2><p class="small">Zoek je straat. Je ziet hoeveel huizen er zijn en hoeveel ingevulde bevragingen nodig zijn om je straat op de kaart te zetten.</p></div>
+    <div class="straatzoeker" data-straatzoeker data-pad="" data-taal="nl">
+      <label for="zoekstraat" class="small" style="font-weight:600">Straatnaam</label>
+      <input id="zoekstraat" class="in" list="stratenlijst" placeholder="Typ je straat, bv. Kouterstraat" autocomplete="off">
+      <datalist id="stratenlijst"></datalist>
+      <div class="voortgang" aria-live="polite" data-resultaat></div>
+      <p class="small" style="margin-top:14px">Aantal huizen: adressen uit OpenStreetMap (gebaseerd op het Vlaamse adressenregister), maandelijks bijgewerkt.</p>
+    </div>
   </div>
 </section>
 <section class="sec" id="aanmelden" aria-labelledby="aanmelden-titel">
@@ -71,7 +74,7 @@
         <div class="veld"><label for="deel">Deelgemeente</label><select id="deel" name="deelgemeente" class="in"><option value="">Kies je deelgemeente</option><option>Temse-centrum</option><option>Velle</option><option>Tielrode</option><option>Steendorp</option><option>Elversele</option></select></div>
         <div class="veld"><label for="naam">Je naam</label><input id="naam" name="naam" class="in" autocomplete="name"></div>
         <div class="veld"><label for="email">E-mailadres</label><input id="email" name="email" type="email" class="in" placeholder="naam@voorbeeld.be" autocomplete="email"></div>
-        <label class="akkoord"><input type="checkbox" name="akkoord"><span>Ik geef WaasUp vzw toestemming om me te contacteren over de aanmelding van mijn straat. Lees de <a href="privacy.html">privacyverklaring</a>.</span></label>
+        <label class="akkoord"><input type="checkbox" name="akkoord"><span>Ik geef WaasUp toestemming om me te contacteren over de aanmelding van mijn straat. Lees de <a href="privacy.html">privacyverklaring</a>.</span></label>
         <p class="fout" role="alert"></p>
         <button type="submit" class="btn btn-navy" style="align-self:flex-start;min-height:52px;padding:0 32px">Straat aanmelden</button>
       </form>
@@ -89,7 +92,7 @@
       <div><strong>Doe mee</strong><a href="activiteiten.html">Activiteiten</a><a href="partners.html">Partners</a><a href="doe-mee.html">Vriend of vrijwilliger worden</a><a href="jouw-straat.html">Jouw Straat in Kaart</a></div>
       <div><strong>Volg ons</strong><div class="socials"><a href="https://www.facebook.com/share/1EqTjkn9Kp/" aria-label="WaasUp op Facebook" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21z"/></svg></a><a href="https://www.instagram.com/waasup9140/" aria-label="WaasUp op Instagram" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@waas.up.temse" aria-label="WaasUp op TikTok" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3c-1.4.1-2.7-.3-3.9-1.1v6.1c0 3.6-2.9 5.7-5.8 5.7-3.4 0-5.8-2.6-5.8-5.6 0-3.5 3.1-6.1 6.7-5.5v3.2c-1.6-.5-3.5.4-3.5 2.3 0 1.4 1.1 2.4 2.5 2.4 1.5 0 2.6-1 2.6-2.9V3z"/></svg></a></div></div>
     </div>
-    <div class="voet-onder"><span>WaasUp vzw · BE 1035.868.047 · Onafhankelijk, voor iedereen in Groot-Temse</span><span><a href="privacy.html">Privacy</a></span></div>
+    <div class="voet-onder"><span>WaasUp vzw · BE 1035.868.047 · Samen met en voor de inwoners van Groot-Temse</span><span><a href="privacy.html">Privacy</a></span></div>
   </div>
 </footer>
 <script src="assets/site.js" defer></script>

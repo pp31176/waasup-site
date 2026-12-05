@@ -1,0 +1,22 @@
+name: Huizen per straat tellen
+# Telt maandelijks de adressen per straat in Groot-Temse (OpenStreetMap), of manueel via Actions.
+on:
+  schedule:
+    - cron: '23 4 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tellen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/tel-huizen.mjs
+      - run: |
+          git add data/temse-huizen.json
+          if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
+          git -c user.name="WaasUp-bot" -c user.email="info@waasup.be" commit -m "Huizen per straat bijgewerkt"
+          git push
+          curl -fsS -X POST https://builder.statichost.eu/waasup || true

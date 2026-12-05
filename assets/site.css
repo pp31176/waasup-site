@@ -306,3 +306,5 @@ fieldset{border:0;margin:0;padding:0}
 .vorig video{grid-row:span 2}
 @media (max-width:720px){.vorig{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:180px}}
 @media (prefers-reduced-motion:reduce){.vorig video{animation:none}}
+.straatzoeker{max-width:820px;display:flex;flex-direction:column;gap:10px}
+.straatzoeker .voortgang{margin-top:12px}

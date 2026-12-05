@@ -268,3 +268,43 @@
   balk.setAttribute('style', 'position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;background:#011737;color:#fff;font-weight:700;font-size:16px;text-decoration:none');
   document.body.insertBefore(balk, document.body.firstChild);
 })();
+
+// Jouw Straat in Kaart: straat opzoeken met het echte aantal huizen en de deelname
+(function () {
+  var z = document.querySelector('[data-straatzoeker]');
+  if (!z || !window.fetch) return;
+  var pad = z.getAttribute('data-pad') || '', taal = z.getAttribute('data-taal') || 'nl';
+  var L = {
+    nl: { huizen: 'huizen', van: 'van', open: 'staat op de kaart', nodig: function (n) { return 'nog ' + n + ' nodig'; }, onbekend: 'Deze straat vonden we niet. Meld ze gerust aan, dan tellen we de huizen zelf.', uitleg: function (n) { return 'Vanaf ' + n + ' ingevulde bevragingen gaat je straat open.'; } },
+    en: { huizen: 'houses', van: 'of', open: 'is on the map', nodig: function (n) { return n + ' more needed'; }, onbekend: 'We could not find this street. Sign it up and we will count the houses ourselves.', uitleg: function (n) { return 'From ' + n + ' completed surveys, your street opens up.'; } },
+    fr: { huizen: 'maisons', van: 'sur', open: 'est sur la carte', nodig: function (n) { return 'encore ' + n + ' nécessaires'; }, onbekend: 'Nous n’avons pas trouvé cette rue. Inscris-la, nous compterons les maisons nous-mêmes.', uitleg: function (n) { return 'À partir de ' + n + ' questionnaires complets, ta rue s’ouvre.'; } }
+  }[taal];
+  var inp = z.querySelector('input'), dl = z.querySelector('datalist'), uit = z.querySelector('[data-resultaat]');
+  var H = {}, D = {};
+  function naam(d) { return d === 'Temse' ? 'Temse-centrum / Velle' : d; }
+  Promise.all([
+    fetch(pad + 'data/temse-huizen.json').then(function (r) { return r.json(); }),
+    fetch(pad + 'data/straat-deelname.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+  ]).then(function (res) {
+    H = res[0]; D = res[1] || {};
+    Object.keys(H).forEach(function (s) { var o = document.createElement('option'); o.value = s; dl.appendChild(o); });
+  }).catch(function () {});
+  function toon() {
+    var s = inp.value.trim(); uit.innerHTML = '';
+    if (!s) return;
+    var k = Object.keys(H).filter(function (x) { return x.toLowerCase() === s.toLowerCase(); })[0];
+    if (!k) { if (s.length > 3) { var p = document.createElement('p'); p.className = 'small'; p.textContent = L.onbekend; uit.appendChild(p); } return; }
+    var h = H[k].huizen, mee = +(D[k] || 0), drempel = Math.ceil(h * 0.25), pct = Math.min(100, Math.round(mee / h * 100));
+    var rij = document.createElement('div');
+    var kop = document.createElement('div'); kop.className = 'straat-rij';
+    var st = document.createElement('strong'); st.textContent = k + ' '; var em = document.createElement('em'); em.textContent = '· ' + naam(H[k].deelgemeente || 'Temse'); st.appendChild(em);
+    var sp = document.createElement('span'); sp.textContent = mee + ' ' + L.van + ' ' + h + ' ' + L.huizen + ' · ' + (mee >= drempel ? L.open : L.nodig(drempel - mee));
+    kop.appendChild(st); kop.appendChild(sp);
+    var balk = document.createElement('div'); balk.className = 'balk'; balk.setAttribute('role', 'img');
+    balk.setAttribute('aria-label', k + ': ' + mee + ' ' + L.van + ' ' + h + ' ' + L.huizen + ', ' + pct + '%');
+    var i = document.createElement('i'); i.style.width = pct + '%'; balk.appendChild(i); balk.appendChild(document.createElement('b'));
+    var u = document.createElement('p'); u.className = 'small'; u.style.marginTop = '10px'; u.textContent = L.uitleg(drempel);
+    rij.appendChild(kop); rij.appendChild(balk); rij.appendChild(u); uit.appendChild(rij);
+  }
+  inp.addEventListener('input', toon); inp.addEventListener('change', toon);
+})();
