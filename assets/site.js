@@ -294,7 +294,7 @@
     if (!s) return;
     var k = Object.keys(H).filter(function (x) { return x.toLowerCase() === s.toLowerCase(); })[0];
     if (!k) { if (s.length > 3) { var p = document.createElement('p'); p.className = 'small'; p.textContent = L.onbekend; uit.appendChild(p); } return; }
-    var h = H[k].huizen, mee = +(D[k] || 0), drempel = Math.ceil(h * 0.25), pct = Math.min(100, Math.round(mee / h * 100));
+    var h = H[k].huizen, mee = +(D[k] || 0), drempel = Math.min(30, Math.ceil(h * 0.25)), pct = Math.min(100, Math.round(mee / drempel * 100));
     var rij = document.createElement('div');
     var kop = document.createElement('div'); kop.className = 'straat-rij';
     var st = document.createElement('strong'); st.textContent = k + ' '; var em = document.createElement('em'); em.textContent = '· ' + naam(H[k].deelgemeente || 'Temse'); st.appendChild(em);
