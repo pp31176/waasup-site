@@ -30,7 +30,7 @@
   <p class="lead">Vul de gegevens van een nieuwe vriend of een nieuw gezin in. Je krijgt een persoonlijke link die je via WhatsApp of mail doorstuurt. Deze pagina bewaart niets: het vriendnummer wordt automatisch aangemaakt, noteer het in je ledenlijst.</p>
 
   <details class="aanpassen" id="aanp">
-    <summary>Bestaande kaart aanpassen (bv. gezin groter of kleiner)</summary>
+    <summary>Bestaande kaart aanpassen (gezin of huisdieren)</summary>
     <div class="stack" style="margin-top:12px">
       <div class="veld"><label for="oud">Plak hier de link van de bestaande kaart</label><input id="oud" class="in" placeholder="https://waasup.be/lidkaart.html#k=…"></div>
       <button class="btn btn-rand" type="button" id="laad" style="align-self:flex-start">Kaart inladen</button>
@@ -58,6 +58,7 @@
       <p class="samen" id="samen" aria-live="polite"></p>
       <div class="veld"><label for="gl">Voornamen van de andere gezinsleden (niet verplicht)</label><input id="gl" class="in" placeholder="Leen, Lotte, Mats"><small>(alleen voornamen, gescheiden door een komma: Leen, Lotte, Mats; geen achternaam of andere gegevens van kinderen)</small></div>
     </fieldset>
+    <div class="veld"><label for="hd">Huisdieren (niet verplicht)</label><input id="hd" class="in" placeholder="Hond Blue, kat Minou" maxlength="200"><small>(bijvoorbeeld: hond Blue, kat Minou)</small></div>
     <div class="veld"><label for="mail">E-mailadres (niet verplicht, maar nodig om de kaart later terug te halen in de app)</label><input id="mail" class="in" type="email" placeholder="naam@voorbeeld.be"></div>
     <div class="veld"><label for="tel">Gsm-nummer voor WhatsApp (niet verplicht)</label><input id="tel" class="in" type="tel" placeholder="0470 12 34 56"></div>
     <p class="fout" id="fout" role="alert"></p>
@@ -71,7 +72,7 @@
     <div class="knoppen">
       <button class="btn btn-geel" type="button" id="kopieer">Kopieer bericht</button>
       <a class="btn btn-navy" id="wa" target="_blank" rel="noopener">Stuur via WhatsApp</a>
-      <a class="btn btn-rand" id="mail">Stuur via mail</a>
+      <a class="btn btn-rand" id="mailknop">Stuur via mail</a>
       <a class="btn btn-rand" id="bekijk" target="_blank" rel="noopener">Bekijk de kaart</a>
     </div>
   </div>
@@ -132,7 +133,7 @@
       if (!k.n || !k.v) throw 0;
       f.v.value = k.v; f.a.value = k.a || ''; f.n.value = k.n; if (k.g) f.g.value = k.g;
       tel.vo = typeof k.vo === 'number' ? k.vo : 1; tel.ki = typeof k.ki === 'number' ? k.ki : 0;
-      f.gl.value = k.gl || ''; aanpassen = true; toonTeller(); verberg();
+      f.gl.value = k.gl || ''; f.hd.value = k.hd || ''; aanpassen = true; toonTeller(); verberg();
       fo.textContent = ''; fo.style.color = ''; fo.textContent = 'Kaart ' + k.n + ' ingeladen. Pas aan en klik op "Maak de link".';
       fo.style.color = 'var(--navy)';
     } catch (e) { fo.style.color = ''; fo.textContent = 'Dit is geen geldige link van een vriendenkaart.'; }
@@ -150,7 +151,9 @@
     if (!v) { fout.textContent = 'Vul minstens de voornaam in.'; return; }
     fout.textContent = '';
     var gl = f.gl.value.split(/\s*(?:,|;|\/|&|\+|\ben\b|\n)\s*/i).map(function (x) { x = x.replace(/\s+/g, ' ').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }).filter(Boolean).join(', ');
-    var link = location.origin + '/lidkaart.html#k=' + b64url(JSON.stringify({ n: n, v: v, a: a, g: g, vo: tel.vo, ki: tel.ki, gl: gl }));
+    var hd = f.hd.value.trim(), kaart = { n: n, v: v, a: a, g: g, vo: tel.vo, ki: tel.ki, gl: gl };
+    if (hd) kaart.hd = hd;
+    var link = location.origin + '/lidkaart.html#k=' + b64url(JSON.stringify(kaart));
     var tekst = 'Dag ' + v + ', welkom bij de Vrienden van WaasUp! 🦊\n\n' +
       (aanpassen ? 'Hier is je aangepaste vriendenkaart (' + samenvatting(tel.vo, tel.ki) + '). Open deze link op je gsm, dan wordt je oude kaart vervangen:\n' : 'Hier is je digitale vriendenkaart' + (tel.vo + tel.ki > 1 ? ' voor ' + samenvatting(tel.vo, tel.ki) : '') + '. Open deze link op je gsm:\n') + link + '\n\n' +
       'Tip: zet de kaart op je beginscherm (iPhone: Safari > Deel > Zet op beginscherm). Zo heb je ze altijd bij de hand, ook zonder internet.\n\n' +
@@ -160,7 +163,7 @@
     if (gsm.charAt(0) === '0') gsm = '32' + gsm.slice(1);
     gsm = gsm.replace(/^\+/, '');
     document.getElementById('wa').href = 'https://wa.me/' + gsm + '?text=' + encodeURIComponent(tekst);
-    document.getElementById('mail').href = 'mailto:?subject=' + encodeURIComponent('Je vriendenkaart van WaasUp') + '&body=' + encodeURIComponent(tekst);
+    document.getElementById('mailknop').href = 'mailto:?subject=' + encodeURIComponent('Je vriendenkaart van WaasUp') + '&body=' + encodeURIComponent(tekst);
     document.getElementById('bekijk').href = link;
     document.getElementById('uit').hidden = false;
     // Ook in de vriendenlijst (Google Sheet) zetten, zodat de vriend zijn kaart later zelf kan terughalen
@@ -169,10 +172,10 @@
     if (API && mail) {
       st.textContent = 'Bezig met opslaan in de vriendenlijst…';
       fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ actie: 'inschrijven', kaart: { n: n, v: v, a: a, g: g, vo: tel.vo, ki: tel.ki, gl: gl }, email: mail, gsm: f.tel.value.trim(), link: link, bron: aanpassen ? 'aangepast' : 'handmatig', geenMail: true }) })
+        body: JSON.stringify({ actie: 'inschrijven', kaart: kaart, huisdieren: hd, email: mail, gsm: f.tel.value.trim(), link: link, bron: aanpassen ? 'aangepast' : 'handmatig', geenMail: true }) })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (!j.ok) throw 0; st.textContent = '✓ Opgeslagen in de vriendenlijst.'; })
-        .catch(function () { st.textContent = 'Niet opgeslagen in de vriendenlijst (geen verbinding). Noteer het nummer zelf.'; });
+        .then(function (j) { if (!j.ok) throw j.fout; st.textContent = '✓ Opgeslagen in de vriendenlijst.'; })
+        .catch(function (x) { st.textContent = x === 'mail' ? 'Niet opgeslagen: deze kaart staat in de vriendenlijst met een ander e-mailadres. Pas dat eerst aan in de Google Sheet.' : 'Niet opgeslagen in de vriendenlijst (geen verbinding). Noteer het nummer zelf.'; });
     } else if (API) { st.textContent = 'Tip: vul een e-mailadres in, dan komt de kaart ook in de vriendenlijst.'; }
   });
   document.getElementById('kopieer').addEventListener('click', function () {

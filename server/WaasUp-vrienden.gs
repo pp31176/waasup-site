@@ -5,6 +5,7 @@
  *  - Nieuwe vrienden (uit de app of van de website) komen in het tabblad "Vrienden" van deze Google Sheet.
  *  - Elke nieuwe vriend krijgt automatisch een welkomstmail met zijn persoonlijke kaartlink.
  *  - "Kaart kwijt?": de vriend krijgt een code van 6 cijfers per mail en zet zo zijn kaart terug in de app.
+ *  - "Mijn kaart aanpassen": na zo'n code past de vriend zelf naam, gezin en huisdieren aan (zonder welkomstmail).
  *  - Pushmeldingen (zie onderaan): nieuwe activiteit, herinnering een week vooraf, en op de dag zelf
  *    voor wie ingeschreven is. Het versturen zelf gebeurt door de push-verzender bij Scaleway (Parijs).
  *
@@ -32,6 +33,7 @@ function doPost(e) {
     if (d.actie === 'aanmelden') return uit(aanmelden(d));
     if (d.actie === 'code') return uit(stuurCode(d));
     if (d.actie === 'ophalen') return uit(ophalen(d));
+    if (d.actie === 'aanpassen') return uit(aanpassen(d));
     if (d.actie === 'melding-aan') return uit(meldingAan(d));
     if (d.actie === 'melding-uit') return uit(meldingUit(d));
     if (d.eventType === 'FORM_RESPONSE' && d.data) return uit(tallyInschrijving(d.data));
@@ -52,18 +54,19 @@ function inschrijven(d) {
   var hd = d.huisdieren !== undefined ? d.huisdieren : k.hd;
   var kaart = maakKaart(k.n, k.v, k.a, k.g, k.vo, k.ki, k.gl, hd);
   var bestaand = zoekRij(function (r) { return r[K.Vriendnummer] === kaart.n; });
-  // Zelfde e-mailadres al vriend (via app of website)? Geen tweede kaart: de bestaande terugsturen.
+  var beheer = bron === 'handmatig' || bron === 'aangepast'; // interne pagina kaart-maken
+  if (bestaand && !beheer) return { ok: true };              // zelfde inschrijving nog eens doorgestuurd: al in orde
+  // Een kaart nooit stil naar een ander e-mailadres verhuizen: dat kan alleen rechtstreeks in de Sheet
+  var oudMail = bestaand ? String(bestaand.r[K['E-mail']]).toLowerCase() : '';
+  if (oudMail && oudMail !== mail) return { ok: false, fout: 'mail' };
+  // Zelfde e-mailadres al vriend (via app of website)? Geen tweede kaart en niets overschrijven.
+  // De kaart gaat naar de mailbox; aanpassen kan in de app met een code (zie aanpassen).
   if (!bestaand && bron !== 'handmatig') {
     var zelfde = zoekRij(function (r) { return String(r[K['E-mail']]).toLowerCase() === mail && r[K.Vriendnummer]; });
     if (zelfde) {
-      // Bestaande kaart (zelfde nummer) bijwerken met het gezin en de huisdieren van deze nieuwe inschrijving
-      var z = zelfde.r, oud = maakKaart(z[K.Vriendnummer], z[K.Voornaam], z[K.Achternaam], z[K['Geldig tot']], kaart.vo, kaart.ki, kaart.gl,
-        hd !== undefined ? hd : z[K.Huisdieren]);
-      var upd = { Volwassenen: oud.vo, Kinderen: oud.ki, Gezinsleden: oud.gl, Huisdieren: oud.hd || '', Kaartlink: kaartLink(oud) };
-      if (rol !== 'vriend' && z[K.Rol] === 'vriend') upd.Rol = rol;
-      schrijfRij(zelfde.nr, upd);
-      welkomstmail(mail, oud, rol !== 'vriend');
-      return { ok: true, bestond: true, kaart: oud };
+      if (rol !== 'vriend' && zelfde.r[K.Rol] === 'vriend') schrijfRij(zelfde.nr, { Rol: rol });
+      kaartmail(mail, kaartUitRij(zelfde.r));
+      return { ok: true, bestond: true };
     }
   }
   var rij = { Vriendnummer: kaart.n, Voornaam: kaart.v, Achternaam: kaart.a, 'E-mail': mail, Gsm: schoon(d.gsm, 30),
@@ -90,7 +93,7 @@ function aanmelden(d) {
   }
   // Al vriend met dit e-mailadres? Dan geen tweede kaart, wel de bestaande link opnieuw sturen.
   var bestaand = zoekRij(function (r) { return String(r[K['E-mail']]).toLowerCase() === mail && r[K.Vriendnummer]; });
-  if (bestaand) { welkomstmail(mail, kaartUitRij(bestaand.r)); return { ok: true }; }
+  if (bestaand) { kaartmail(mail, kaartUitRij(bestaand.r)); return { ok: true }; }
   var kaart = maakKaart(nieuwNummer(), v, a, (new Date().getFullYear() + 1) + '-12-31', 1, 0, '');
   rij.Vriendnummer = kaart.n; rij.Volwassenen = 1; rij.Kinderen = 0; rij['Geldig tot'] = kaart.g; rij.Kaartlink = kaartLink(kaart);
   voegToe(rij);
@@ -110,7 +113,7 @@ function stuurCode(d) {
   var code = String(Math.floor(100000 + Math.random() * 900000));
   cache.put('code:' + mail, JSON.stringify({ code: code, pogingen: 0 }), 900); // 15 minuten geldig
   stuurMail(mail, 'Je code voor de WaasUp-vriendenkaart: ' + code,
-    '<p>Dag ' + html(gevonden.r[K.Voornaam]) + ',</p><p>Vul deze code in de WaasUp-app in om je vriendenkaart terug te zetten:</p>' +
+    '<p>Dag ' + html(gevonden.r[K.Voornaam]) + ',</p><p>Vul deze code in de WaasUp-app in om je vriendenkaart ' + (d.doel === 'aanpassen' ? 'aan te passen' : 'terug te zetten') + ':</p>' +
     '<p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#011737;margin:18px 0">' + code + '</p>' +
     '<p>De code is 15 minuten geldig. Heb je dit niet zelf gevraagd? Dan mag je deze mail gewoon negeren.</p>');
   return { ok: true };
@@ -130,7 +133,24 @@ function ophalen(d) {
   cache.remove('code:' + mail);
   var gevonden = zoekRij(function (r) { return String(r[K['E-mail']]).toLowerCase() === mail && r[K.Vriendnummer]; });
   if (!gevonden) return { ok: false, fout: 'code' };
-  return { ok: true, kaart: kaartUitRij(gevonden.r) };
+  // Met deze sleutel mag dit toestel de kaart een uur lang aanpassen (zie aanpassen)
+  var sleutel = Utilities.getUuid(), kaart = kaartUitRij(gevonden.r);
+  cache.put('sleutel:' + sleutel, JSON.stringify({ mail: mail, n: kaart.n }), 3600);
+  return { ok: true, kaart: kaart, sleutel: sleutel };
+}
+
+// "Mijn kaart aanpassen": alleen na een juiste code. Vriendnummer, geldigheid en e-mailadres blijven gelijk, er gaat geen mail uit.
+function aanpassen(d) {
+  var cache = CacheService.getScriptCache(), s = cache.get('sleutel:' + schoon(d.sleutel, 60)), k = d.kaart || {};
+  if (!s) return { ok: false, fout: 'sleutel' };
+  s = JSON.parse(s);
+  if (!schoon(k.v, 60)) return { ok: false, fout: 'gegevens' };
+  var rij = zoekRij(function (r) { return r[K.Vriendnummer] === s.n && String(r[K['E-mail']]).toLowerCase() === s.mail; });
+  if (!rij) return { ok: false, fout: 'sleutel' };
+  var kaart = maakKaart(s.n, k.v, k.a, rij.r[K['Geldig tot']], k.vo, k.ki, k.gl, k.hd);
+  schrijfRij(rij.nr, { Voornaam: kaart.v, Achternaam: kaart.a, Volwassenen: kaart.vo, Kinderen: kaart.ki, Gezinsleden: kaart.gl,
+    Huisdieren: kaart.hd || '', Kaartlink: kaartLink(kaart) });
+  return { ok: true, kaart: kaart };
 }
 
 // ---------- Mails ----------
@@ -147,6 +167,14 @@ function welkomstmail(mail, kaart, ookVrijwilliger) {
     'Zie je je kaart daarna niet in de app? Tik dan op <b>Kaart kwijt?</b> en vul dit e-mailadres in.</p>' +
     '<p>Je voordelen: je hoort als eerste wanneer een activiteit live gaat, je krijgt voorrang bij het inschrijven ' +
     'en korting op activiteiten waar een bijdrage voor gevraagd wordt.</p>');
+}
+
+// Wie al vriend is, krijgt zijn bestaande kaart opnieuw, zonder "welkom"
+function kaartmail(mail, kaart) {
+  stuurMail(mail, 'Je vriendenkaart van WaasUp',
+    '<p>Dag ' + html(kaart.v) + ',</p><p>Je bent al vriend van WaasUp. Hier is je kaart met vriendnummer <b>' + kaart.n + '</b>:</p>' +
+    '<p><a href="' + kaartLink(kaart) + '" style="display:inline-block;background:#FDB112;color:#011737;font-weight:800;text-decoration:none;padding:14px 26px;border-radius:999px">Open mijn vriendenkaart</a></p>' +
+    '<p>Is er thuis iets veranderd? Tik onder je kaart op <b>Mijn kaart aanpassen</b>.</p>');
 }
 
 function stuurMail(aan, onderwerp, inhoud) {

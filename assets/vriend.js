@@ -32,13 +32,19 @@
       .then(function (j) { if (!j || !j.ok) throw new Error((j && j.fout) || 'fout'); return j; });
   }
 
-  // Inschrijving doorsturen. Geeft de definitieve kaart terug (bestaat het e-mailadres al, dan de bestaande kaart).
+  // Inschrijving doorsturen. Geeft de definitieve kaart terug, of kaart null + bestond als het e-mailadres al vriend is.
   function verstuur(g) {
-    return api('inschrijven', g).then(function (j) {
+    var data = {}; for (var x in g) if (x !== 'vorige') data[x] = g[x];
+    return api('inschrijven', data).then(function (j) {
       var rij = (lsLees(WACHT) || []).filter(function (x) { return x.kaart.n !== g.kaart.n; });
       lsZet(WACHT, rij.length ? rij : null);
-      var kaart = j.kaart || g.kaart;
       var huidig = lsLees(SLEUTEL);
+      // Al vriend met dit e-mailadres: de voorlopige kaart weer weg (de echte zit in de mailbox)
+      if (j.bestond && !j.kaart) {
+        if (huidig && huidig.n === g.kaart.n) lsZet(SLEUTEL, g.vorige || null);
+        return { kaart: null, bestond: true };
+      }
+      var kaart = j.kaart || g.kaart;
       if (!huidig || huidig.n === g.kaart.n) lsZet(SLEUTEL, kaart);
       return { kaart: kaart, bestond: !!j.bestond };
     });
@@ -50,6 +56,8 @@
     g.kaart.g = g.kaart.g || geldigTot();
     g.kaart.gl = namen(g.kaart.gl);
     g.link = link(g.kaart);
+    var vorige = lsLees(SLEUTEL);
+    if (vorige && vorige.n !== g.kaart.n) g.vorige = vorige;
     lsZet(SLEUTEL, g.kaart);
     var rij = (lsLees(WACHT) || []).filter(function (x) { return x.kaart.n !== g.kaart.n; });
     rij.push(g); lsZet(WACHT, rij);

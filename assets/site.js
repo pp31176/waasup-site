@@ -211,9 +211,10 @@
       huisdieren: hd && hd.checked ? (String(d.get('hdn') || '').trim() || 'ja') : ''
     }).then(function (r) {
       var vak = f.closest('.vak');
-      vak.querySelectorAll('[data-naam]').forEach(function (el) { el.textContent = r.kaart.v; });
-      vak.querySelectorAll('[data-nummer]').forEach(function (el) { el.textContent = r.kaart.n; });
+      vak.querySelectorAll('[data-naam]').forEach(function (el) { el.textContent = v; });
+      if (r.kaart) vak.querySelectorAll('[data-nummer]').forEach(function (el) { el.textContent = r.kaart.n; });
       if (r.bestond) { var p = vak.querySelector('[data-tekst]'); if (p) p.textContent = f.getAttribute('data-bestond'); }
+      if (!r.kaart) vak.querySelectorAll('a[href="/lidkaart.html"]').forEach(function (el) { el.style.display = 'none'; });
       vak.classList.add('verzonden');
       vak.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }).catch(function () {

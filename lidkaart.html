@@ -69,6 +69,7 @@
   .teller button:disabled{opacity:.3;cursor:default}
   .teller output{min-width:2ch;text-align:center;font-weight:800;font-size:20px}
   .plak summary{cursor:pointer;color:var(--blauwgrijs);font-size:14px;text-decoration:underline}
+  .breed{width:100%;margin-top:14px}
   .melding{margin:0;background:rgba(253,177,18,.14);border:1px solid rgba(253,177,18,.5);color:#fff;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5}
   .melding a{color:var(--geel)}
   .btn[disabled]{opacity:.6;cursor:wait}
@@ -81,6 +82,8 @@
     <a class="merk" href="index.html" aria-label="WaasUp, naar de website">Waas<span>Up</span></a>
     <a class="site" href="index.html">Naar de website</a>
   </div>
+
+  <p class="melding" id="melding" role="status" hidden></p>
 
   <!-- Er staat een kaart op dit toestel -->
   <section id="metkaart" hidden aria-label="Mijn vriendenkaart">
@@ -106,6 +109,34 @@
       </div>
       <div class="kaart-band" aria-hidden="true"></div>
     </div>
+    <button class="btn btn-licht breed" id="pas-aan" type="button">Mijn kaart aanpassen</button>
+  </section>
+
+  <!-- Kaart aanpassen (na een code per mail) -->
+  <section class="blok formblok" id="aanpassen" hidden aria-labelledby="aan-titel">
+    <h2 id="aan-titel">Mijn kaart aanpassen</h2>
+    <form id="f-aan" class="stack" novalidate>
+      <p>Pas aan wat veranderd is. Je vriendnummer <b id="p-nummer" style="color:#fff"></b> blijft hetzelfde.</p>
+      <div class="velden2">
+        <div class="veld"><label for="p-v">Voornaam</label><input id="p-v" class="in" autocomplete="given-name" required></div>
+        <div class="veld"><label for="p-a">Achternaam</label><input id="p-a" class="in" autocomplete="family-name" required></div>
+      </div>
+      <fieldset class="gezin">
+        <legend>Wie hoort bij je kaart?</legend>
+        <div class="tellers">
+          <div><span id="pl-vo">Volwassenen</span><div class="teller" role="group" aria-labelledby="pl-vo"><button type="button" data-t="vo" data-d="-1" aria-label="Een volwassene minder">−</button><output id="p-vo">1</output><button type="button" data-t="vo" data-d="1" aria-label="Een volwassene meer">+</button></div></div>
+          <div><span id="pl-ki">Kinderen</span><div class="teller" role="group" aria-labelledby="pl-ki"><button type="button" data-t="ki" data-d="-1" aria-label="Een kind minder">−</button><output id="p-ki">0</output><button type="button" data-t="ki" data-d="1" aria-label="Een kind meer">+</button></div></div>
+        </div>
+        <div class="veld" id="p-gl-veld" hidden><label for="p-gl">Voornamen van de andere gezinsleden (niet verplicht)</label><input id="p-gl" class="in" placeholder="Leen, Lotte, Mats" autocapitalize="words" maxlength="120"><small>Haal weg wie niet meer op de kaart hoort, of zet een naam bij.</small></div>
+      </fieldset>
+      <label class="akkoord"><input type="checkbox" id="p-hd"><span><b style="color:#fff">We hebben huisdieren</b></span></label>
+      <div class="veld" id="p-hd-veld" hidden><label for="p-hdn">Welke dieren en hoe heten ze? (niet verplicht)</label><input id="p-hdn" class="in" placeholder="Hond Blue, kat Minou" maxlength="200"></div>
+      <p class="fout" id="p-fout" role="alert"></p>
+      <div class="knoppen">
+        <button class="btn btn-geel" type="submit">Bewaar mijn kaart</button>
+        <button class="btn btn-licht" type="button" data-toon="metkaart">Annuleren</button>
+      </div>
+    </form>
   </section>
 
   <!-- Nog geen kaart op dit toestel -->
@@ -154,14 +185,14 @@
     <h2 id="her-titel">Kaart terughalen</h2>
     <div id="h-api" class="stack">
       <form id="f-mail" class="stack" novalidate>
-        <p>Vul het e-mailadres in waarmee je vriend werd. Je krijgt een code van 6 cijfers.</p>
+        <p id="h-intro"></p>
         <div class="veld"><label for="h-mail">E-mailadres</label><input id="h-mail" class="in" type="email" autocomplete="email" required></div>
         <button class="btn btn-geel" type="submit">Stuur mij een code</button>
       </form>
       <form id="f-code" class="stack" novalidate hidden>
         <p id="h-uitleg"></p>
         <div class="veld"><label for="h-code">Code uit de mail</label><input id="h-code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" style="font-size:24px;letter-spacing:.3em;font-weight:800"></div>
-        <button class="btn btn-geel" type="submit">Kaart terugzetten</button>
+        <button class="btn btn-geel" type="submit" id="h-verder">Kaart terugzetten</button>
       </form>
     </div>
     <details class="plak" style="margin-top:16px">
@@ -173,12 +204,10 @@
     </details>
     <p class="fout" id="h-fout" role="alert" style="margin-top:12px"></p>
     <div class="knoppen" style="margin-top:14px">
-      <button class="btn btn-licht" type="button" data-toon="zonderkaart">Terug</button>
+      <button class="btn btn-licht" type="button" id="h-terug">Terug</button>
       <a class="btn btn-licht" id="h-mailto" href="mailto:info@waasup.be?subject=Mijn%20vriendenkaart" hidden>Mail WaasUp</a>
     </div>
   </section>
-
-  <p class="melding" id="melding" role="status" hidden></p>
 
   <section class="blok" aria-labelledby="voordelen-titel">
     <h2 id="voordelen-titel">Jouw voordelen als vriend</h2>
@@ -271,16 +300,16 @@
   function mv(x, een, veel) { return x + ' ' + (x === 1 ? een : veel); }
   function samenvatting(vo, ki) { var d = []; if (vo) d.push(mv(vo, 'volwassene', 'volwassenen')); if (ki) d.push(mv(ki, 'kind', 'kinderen')); return d.join(' en '); }
 
-  var schermen = ['metkaart', 'zonderkaart', 'inschrijven', 'herstel'];
+  var schermen = ['metkaart', 'zonderkaart', 'inschrijven', 'herstel', 'aanpassen'];
   function toon(id) {
     schermen.forEach(function (s) { $(s).hidden = s !== id; });
     $('wis').hidden = id !== 'metkaart';
     window.scrollTo(0, 0);
     var eerste = $(id).querySelector('input');
-    if (eerste && id !== 'zonderkaart') setTimeout(function () { eerste.focus(); }, 50);
+    if (eerste && id !== 'zonderkaart' && id !== 'aanpassen') setTimeout(function () { eerste.focus(); }, 50);
   }
   [].forEach.call(document.querySelectorAll('[data-toon]'), function (b) {
-    b.addEventListener('click', function () { meld(''); toon(b.getAttribute('data-toon')); });
+    b.addEventListener('click', function () { meld(''); var naar = b.getAttribute('data-toon'); if (naar === 'herstel') openHerstel('herstel'); else toon(naar); });
   });
   function meld(html) { var m = $('melding'); m.innerHTML = html; m.hidden = !html; }
 
@@ -348,24 +377,30 @@
   });
 
   // ---------- Inschrijven ----------
-  var MAX = 12, tel = { vo: 1, ki: 0 };
-  function toonTeller() {
-    $('t-vo').textContent = tel.vo; $('t-ki').textContent = tel.ki;
-    var tot = tel.vo + tel.ki;
-    [].forEach.call(document.querySelectorAll('.teller button'), function (b) {
-      var w = tel[b.dataset.t], d = +b.dataset.d;
-      b.disabled = d < 0 ? (w === 0 || tot === 1) : (w >= MAX);
+  // Tellers volwassenen/kinderen: zelfde werking bij inschrijven en aanpassen
+  var MAX = 12;
+  function maakTellers(form, voId, kiId, namenVeld) {
+    var tel = { vo: 1, ki: 0 }, knoppen = $(form).querySelectorAll('.teller button');
+    tel.toon = function () {
+      $(voId).textContent = tel.vo; $(kiId).textContent = tel.ki;
+      var tot = tel.vo + tel.ki;
+      [].forEach.call(knoppen, function (b) {
+        var w = tel[b.dataset.t], d = +b.dataset.d;
+        b.disabled = d < 0 ? (w === 0 || tot === 1) : (w >= MAX);
+      });
+      $(namenVeld).hidden = tot < 2;
+    };
+    [].forEach.call(knoppen, function (b) {
+      b.addEventListener('click', function () {
+        var t = b.dataset.t, nw = tel[t] + (+b.dataset.d), ander = t === 'vo' ? tel.ki : tel.vo;
+        if (nw < 0 || nw > MAX || nw + ander < 1) return;
+        tel[t] = nw; tel.toon();
+      });
     });
-    $('gl-veld').hidden = tot < 2;
+    tel.toon();
+    return tel;
   }
-  [].forEach.call(document.querySelectorAll('.teller button'), function (b) {
-    b.addEventListener('click', function () {
-      var t = b.dataset.t, nw = tel[t] + (+b.dataset.d), ander = t === 'vo' ? tel.ki : tel.vo;
-      if (nw < 0 || nw > MAX || nw + ander < 1) return;
-      tel[t] = nw; toonTeller();
-    });
-  });
-  toonTeller();
+  var tel = maakTellers('f-ins', 't-vo', 't-ki', 'gl-veld');
   $('i-hd').addEventListener('change', function () { $('hd-veld').hidden = !this.checked; });
 
   var mailOk = function (m) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m); };
@@ -388,10 +423,13 @@
     toonKaart(lees());
     meld('Welkom bij de Vrienden van WaasUp, ' + naam + '! Je kaart is klaar.');
     p.then(function (r) {
+      if (r.bestond && !r.kaart) {
+        openHerstel('herstel', mail);
+        meld('Je bent al vriend met ' + adres + '. We stuurden je kaart naar je mailbox. Wil je ze hier in de app? Vraag dan hieronder een code.');
+        return;
+      }
       toonKaart(r.kaart);
-      meld(r.bestond
-        ? 'Je was al vriend met ' + adres + '. Je bestaande kaart staat nu op dit toestel en we stuurden ze ook nog eens per mail.'
-        : 'Welkom bij de Vrienden van WaasUp, ' + naam + '! ' + (vrijw ? 'Bedankt om ook vrijwilliger te zijn. ' : '') + 'Je krijgt een welkomstmail op ' + adres + '.');
+      meld('Welkom bij de Vrienden van WaasUp, ' + naam + '! ' + (vrijw ? 'Bedankt om ook vrijwilliger te zijn. ' : '') + 'Je krijgt een welkomstmail op ' + adres + '.');
     }).catch(function () {
       meld('Je kaart is klaar! Je inschrijving gaat vanzelf naar WaasUp zodra je weer internet hebt.');
     });
@@ -399,14 +437,30 @@
 
   // ---------- Kaart terughalen ----------
   if (!API) { $('h-api').hidden = true; $('h-mailto').hidden = false; document.querySelector('.plak').open = true; }
-  var herMail = '';
+  var herMail = '', doel = 'herstel', sleutel = '';
+  // Zelfde codescherm voor "Kaart kwijt?" en "Mijn kaart aanpassen"
+  function openHerstel(d, mail) {
+    var aan = d === 'aanpassen';
+    doel = d; sleutel = '';
+    $('her-titel').textContent = aan ? 'Mijn kaart aanpassen' : 'Kaart terughalen';
+    $('h-intro').textContent = (aan ? 'Zo weten we zeker dat jij het bent. ' : '') + 'Vul het e-mailadres in waarmee je vriend werd. Je krijgt een code van 6 cijfers.';
+    $('h-verder').textContent = aan ? 'Verder' : 'Kaart terugzetten';
+    document.querySelector('.plak').hidden = aan;
+    $('f-mail').hidden = false; $('f-code').hidden = true;
+    $('h-code').value = ''; $('h-fout').textContent = '';
+    if (mail) $('h-mail').value = mail;
+    toon('herstel');
+  }
+  $('h-terug').addEventListener('click', function () { meld(''); toon(lees() ? 'metkaart' : 'zonderkaart'); });
+  $('pas-aan').hidden = !API;
+  $('pas-aan').addEventListener('click', function () { meld(''); openHerstel('aanpassen'); });
   $('f-mail').addEventListener('submit', function (e) {
     e.preventDefault();
     var fout = $('h-fout'), knop = this.querySelector('button');
     herMail = $('h-mail').value.trim();
     if (!mailOk(herMail)) { fout.textContent = 'Vul een geldig e-mailadres in.'; return; }
     fout.textContent = ''; knop.disabled = true;
-    api('code', { email: herMail }).then(function () {
+    api('code', { email: herMail, doel: doel }).then(function () {
       $('f-mail').hidden = true; $('f-code').hidden = false;
       $('h-uitleg').textContent = 'Als ' + herMail + ' bij ons gekend is, krijg je binnen een minuut een mail met een code. Kijk ook even bij je spam.';
       $('h-code').focus();
@@ -421,7 +475,9 @@
     if (code.length !== 6) { fout.textContent = 'De code heeft 6 cijfers.'; return; }
     fout.textContent = ''; knop.disabled = true;
     api('ophalen', { email: herMail, code: code }).then(function (j) {
-      bewaar(j.kaart); toonKaart(j.kaart); meld('Je kaart staat terug op dit toestel.');
+      bewaar(j.kaart); toonKaart(j.kaart);
+      if (doel === 'aanpassen') openAanpassen(j.kaart, j.sleutel);
+      else meld('Je kaart staat terug op dit toestel.');
     }).catch(function (err) {
       fout.textContent = err.message === 'code' ? 'Die code klopt niet of is verlopen. Vraag een nieuwe code.' : 'Dat lukte niet. Probeer straks opnieuw.';
       if (err.message === 'code') { $('f-code').hidden = true; $('f-mail').hidden = false; }
@@ -432,6 +488,37 @@
     var kaart = uitTekst($('h-link').value);
     if (!kaart) { $('h-fout').textContent = 'Dit is geen geldige link van een vriendenkaart.'; return; }
     bewaar(kaart); toonKaart(kaart); meld('Je kaart staat terug op dit toestel.');
+  });
+
+  // ---------- Kaart aanpassen ----------
+  var telP = maakTellers('f-aan', 'p-vo', 'p-ki', 'p-gl-veld');
+  function openAanpassen(kaart, sl) {
+    sleutel = sl || '';
+    var hd = String(kaart.hd || '');
+    $('p-nummer').textContent = kaart.n;
+    $('p-v').value = kaart.v; $('p-a').value = kaart.a || ''; $('p-gl').value = kaart.gl || '';
+    telP.vo = typeof kaart.vo === 'number' ? kaart.vo : 1; telP.ki = typeof kaart.ki === 'number' ? kaart.ki : 0; telP.toon();
+    $('p-hd').checked = !!hd; $('p-hd-veld').hidden = !hd; $('p-hdn').value = hd === 'ja' ? '' : hd;
+    $('p-fout').textContent = '';
+    toon('aanpassen');
+  }
+  $('p-hd').addEventListener('change', function () { $('p-hd-veld').hidden = !this.checked; });
+  $('f-aan').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fout = $('p-fout'), knop = this.querySelector('[type=submit]'), v = $('p-v').value.trim(), a = $('p-a').value.trim();
+    if (!v || !a) { fout.textContent = 'Vul je voornaam en achternaam in.'; return; }
+    var gl = telP.vo + telP.ki > 1 ? WaasUpVriend.namen($('p-gl').value) : '';
+    if (gl && gl.split(', ').length > telP.vo + telP.ki - 1) {
+      fout.textContent = 'Er staan meer namen dan gezinsleden op je kaart. Haal een naam weg of pas het aantal aan. Je eigen naam hoeft er niet bij.'; return;
+    }
+    fout.textContent = ''; knop.disabled = true;
+    api('aanpassen', { sleutel: sleutel, kaart: { v: v, a: a, vo: telP.vo, ki: telP.ki, gl: gl, hd: $('p-hd').checked ? ($('p-hdn').value.trim() || 'ja') : '' } }).then(function (j) {
+      bewaar(j.kaart); toonKaart(j.kaart);
+      meld('Je kaart is aangepast. Staat ze ook op een ander toestel? Tik daar ook op <b>Mijn kaart aanpassen</b>: na de code verschijnt de nieuwe kaart.');
+    }).catch(function (err) {
+      if (err.message === 'sleutel') { openHerstel('aanpassen', herMail); $('h-fout').textContent = 'Het duurde te lang. Vraag een nieuwe code, je oude kaart is niet veranderd.'; return; }
+      fout.textContent = 'Dat lukte niet, je kaart is niet veranderd. Heb je internet? Probeer straks opnieuw.';
+    }).then(function () { knop.disabled = false; });
   });
 
   // ---------- App op het beginscherm ----------
