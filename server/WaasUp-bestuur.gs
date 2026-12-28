@@ -13,6 +13,8 @@
  *  - Verslagen: de beheerder maakt verslagen van bestuursvergaderingen, met bijlagen. De andere bestuurders
  *    kunnen ze lezen en de bijlagen openen. De bijlagen staan in de Drive-map "WaasUp Bestuur - bijlagen",
  *    die met niemand gedeeld is.
+ *  - Kalender, evenementen en social media: elke bestuurder ziet ze, de beheerder vult kalender en evenementen aan.
+ *    Van deelnemers en vrijwilligers staan er alleen aantallen in, nooit namen.
  *  - Het tabblad "Logboek" houdt bij wie wat deed en wanneer.
  *
  * Installeren: zie server/LEESMIJ-bestuur.md
@@ -23,6 +25,9 @@ var BLADEN = {
   Facturen: ['Id', 'Nummer', 'Status', 'Factuurdatum', 'Vervaldag', 'Partij', 'Bedrag', 'Betaald op', 'Gemaakt door', 'Gemaakt op', 'Definitief op', 'Gegevens'],
   Boekingen: ['Id', 'Datum', 'Soort', 'Categorie', 'Omschrijving', 'Partij', 'Bedrag', 'Factuur', 'Door', 'Op'],
   Verslagen: ['Id', 'Datum', 'Titel', 'Aanwezig', 'Gasten', 'Verslag', 'Bijlagen', 'Gemaakt door', 'Gewijzigd op', 'Gegevens'],
+  Kalender: ['Id', 'Datum', 'Uur', 'Titel', 'Plaats', 'Info'],
+  Evenementen: ['Id', 'Naam', 'Datum', 'Uur', 'Periode', 'Plaats', 'Fase', 'Stand', 'Te doen'],
+  Social: ['Id', 'Datum', 'Uur', 'Kanaal', 'Status', 'Tekst', 'Weergaven', 'Bereik', 'Likes', 'Reacties', 'Delen', 'Bijgewerkt'],
   Instellingen: ['Sleutel', 'Waarde'],
   Logboek: ['Wanneer', 'Wie', 'Actie', 'Details']
 };
@@ -34,6 +39,8 @@ var STANDAARD = {
 };
 var AFZENDER = 'WaasUp';
 var ANTWOORD_ADRES = 'info@waasup.be';
+// In deze tabbladen is alles tekst, zodat Sheets datums en uren niet omzet
+var TEKSTBLADEN = ['Kalender', 'Evenementen', 'Social'];
 var SESSIE_DAGEN = 30;
 var BIJLAGEN_MAP = 'WaasUp Bestuur - bijlagen';
 var MAX_BIJLAGE = 10 * 1024 * 1024;
@@ -56,8 +63,8 @@ function installeer() {
 
 // Eenmalig uitvoeren na de uitbreiding met verslagen: Google vraagt dan toestemming voor Drive.
 function zetVerslagenKlaar() {
-  blad_('Verslagen'); map_();
-  log_('installatie', 'zetVerslagenKlaar', 'tabblad en map klaar');
+  ['Verslagen'].concat(TEKSTBLADEN).forEach(blad_); map_();
+  log_('installatie', 'zetVerslagenKlaar', 'tabbladen en map klaar');
 }
 
 function doGet() { return ContentService.createTextOutput('De WaasUp bestuurderszone-server werkt.'); }
@@ -82,6 +89,10 @@ function doPost(e) {
         case 'boeking': return uit(bewaarBoeking(wie, d.boeking));
         case 'boeking-weg': return uit(verwijderBoeking(wie, d.id));
         case 'instellingen': return uit(bewaarInstellingen(wie, d.inst));
+        case 'kalender': return uit(bewaarRij_(wie, 'Kalender', d.rij));
+        case 'kalender-weg': return uit(verwijderRij_(wie, 'Kalender', d.id));
+        case 'evenement': return uit(bewaarRij_(wie, 'Evenementen', d.rij));
+        case 'evenement-weg': return uit(verwijderRij_(wie, 'Evenementen', d.id));
         case 'verslag': return uit(bewaarVerslag(wie, d.verslag));
         case 'verslag-weg': return uit(verwijderVerslag(wie, d.id));
         case 'bijlage-bij': return uit(voegBijlageToe(wie, d));
@@ -169,7 +180,8 @@ function alles(wie) {
       return { id: r.Id, datum: dt_(r.Datum), soort: r.Soort, categorie: r.Categorie, omschrijving: r.Omschrijving, partij: r.Partij, bedrag: Number(r.Bedrag) || 0, factuurNr: r.Factuur };
     }),
     bestuurders: rijen_('Bestuurders').map(function (r) { return String(r.Naam || '').trim(); }).filter(String),
-    verslagen: rijen_('Verslagen').map(verslagUitRij_)
+    verslagen: rijen_('Verslagen').map(verslagUitRij_),
+    kalender: rijen_('Kalender').map(tekstRij_), evenementen: rijen_('Evenementen').map(tekstRij_), social: rijen_('Social').map(tekstRij_)
   };
 }
 
@@ -285,6 +297,42 @@ function instellingen_() {
   return o;
 }
 
+// ---------- Kalender en evenementen ----------
+
+function tekstRij_(r) {
+  var o = {};
+  Object.keys(r).forEach(function (k) { o[k] = k === 'Datum' ? dt_(r[k]) : r[k] instanceof Date ? Utilities.formatDate(r[k], 'Europe/Brussels', 'yyyy-MM-dd') : String(r[k]); });
+  return o;
+}
+
+function bewaarRij_(wie, blad, v) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  v = v || {};
+  var o = {}, naam = blad === 'Kalender' ? 'Titel' : 'Naam';
+  BLADEN[blad].slice(1).forEach(function (k) {
+    if (k === 'Datum') o[k] = datumOk(v[k]);
+    else if (k === 'Uur') o[k] = tijdOk(v[k]);
+    else if (k === 'Te doen') o[k] = String(v[k] || '').split(/\n/).map(function (l) { return schoon(l, 200); }).filter(String).slice(0, 20).join('\n');
+    else o[k] = schoon(v[k], 300);
+  });
+  if (!o[naam] || (blad === 'Kalender' && !o.Datum)) return { ok: false, fout: 'gegevens' };
+  Object.keys(o).forEach(function (k) { if (o[k]) o[k] = "'" + o[k]; });       // altijd tekst, nooit een formule
+  var id = schoon(v.Id, 40), rij = id && zoek_(blad, id);
+  if (id && !rij) return { ok: false, fout: 'bestaat niet' };
+  if (rij) zetRij_(blad_(blad), rij.nr, o); else { o.Id = 'k' + Date.now().toString(36); voegToe_(blad, o); }
+  log_(wie.mail, blad.toLowerCase() + ' bewaard', o[naam].slice(1));
+  return { ok: true };
+}
+
+function verwijderRij_(wie, blad, id) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_(blad, schoon(id, 40));
+  if (!rij) return { ok: true };
+  blad_(blad).deleteRow(rij.nr);
+  log_(wie.mail, blad.toLowerCase() + ' verwijderd', rij.r.Titel || rij.r.Naam);
+  return { ok: true };
+}
+
 // ---------- Verslagen ----------
 
 function verslagUitRij_(r) {
@@ -378,7 +426,7 @@ function tijdOk(s) { s = String(s || ''); return /^([01]\d|2[0-3]):[0-5]\d$/.tes
 
 // ---------- Hulpjes ----------
 
-function blad_(n) { var sh = SpreadsheetApp.getActive().getSheetByName(n); if (!sh) { sh = SpreadsheetApp.getActive().insertSheet(n); sh.appendRow(BLADEN[n]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, BLADEN[n].length).setFontWeight('bold'); } return sh; }
+function blad_(n) { var sh = SpreadsheetApp.getActive().getSheetByName(n); if (!sh) { sh = SpreadsheetApp.getActive().insertSheet(n); if (TEKSTBLADEN.indexOf(n) >= 0) sh.getRange(1, 1, sh.getMaxRows(), BLADEN[n].length).setNumberFormat('@'); sh.appendRow(BLADEN[n]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, BLADEN[n].length).setFontWeight('bold'); } return sh; }
 function rijen_(n) {
   var v = blad_(n).getDataRange().getValues(), kop = v.shift() || [];
   return v.map(function (r) { var o = {}; kop.forEach(function (k, i) { o[k] = r[i]; }); return o; });

@@ -32,6 +32,12 @@ Alleen in het tabblad **Bestuurders**. Zet Actief op `nee` of wis de rij, en die
 - Een boeking die bij een betaalde factuur hoort, ligt ook vast.
 - Het tabblad **Logboek** toont wie wat deed en wanneer.
 
+## Kalender, evenementen en social media
+
+- Elke bestuurder ziet de drie onderdelen. De beheerder vult de kalender en de evenementen aan in de bestuurderszone zelf.
+- Het tabblad **Social** wordt ingevuld met de cijfers uit Buffer: één rij per bericht per kanaal, met als Status `gepland` of `geplaatst`.
+- Zet bij evenementen alleen aantallen, geen namen van deelnemers of vrijwilligers.
+
 ## Verslagen van de vergaderingen
 
 - De beheerder maakt, wijzigt en verwijdert verslagen. De andere bestuurders kunnen ze lezen en de bijlagen downloaden.
