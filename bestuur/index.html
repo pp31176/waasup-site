@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestuurderszone – WaasUp</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#011737">
+<link rel="icon" href="/images/vos-sleutel.png">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+[hidden]{display:none!important}
+body{background:var(--licht)}
+.top{background:var(--navy);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:14px;padding-bottom:14px}
+.top img{height:48px;width:auto}
+.top strong{font-size:19px;flex:1}
+.top button{background:none;border:1.5px solid #fff;color:#fff;border-radius:999px;min-height:44px;padding:0 18px;font:600 14px Montserrat,Arial,sans-serif;cursor:pointer}
+.zone{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+.vak{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:24px;margin-bottom:20px}
+.login{max-width:460px;margin:32px auto}
+.tabs{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto}
+.tabs button{border:1px solid var(--lijn);background:#fff;color:var(--navy);min-height:48px;padding:0 20px;border-radius:999px;font:700 15px Montserrat,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+.v{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v label{font-weight:700;font-size:14px}
+.v input,.v select,.v textarea,.regel input,.regel select{width:100%;min-height:48px;padding:10px 12px;border:1px solid #8A97AD;border-radius:8px;font:16px Montserrat,Arial,sans-serif;color:var(--navy);background:#fff}
+.v textarea{min-height:110px;line-height:1.5}
+.rij{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+.regel{display:grid;grid-template-columns:1fr 80px 120px 48px;gap:8px;align-items:center}
+.regel.metbtw{grid-template-columns:1fr 80px 120px 90px 48px}
+.weg{min-height:48px;border:1px solid var(--lijn);background:#fff;border-radius:8px;font-size:20px;cursor:pointer;color:var(--navy)}
+.h3{font-size:20px;font-weight:700;margin:0}
+.cijfers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.cijfer{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:18px}
+.cijfer span{display:block;font-size:13px;color:var(--grijs);font-weight:600}
+.cijfer b{font-size:23px;font-variant-numeric:tabular-nums}
+.item{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--lijn);padding:14px 4px;font:15px/1.45 Montserrat,Arial,sans-serif;color:var(--navy)}
+button.item{cursor:pointer}button.item:hover{background:var(--licht)}
+.item .m{flex:1;min-width:170px}.item small{display:block;color:var(--grijs)}
+.item .b{font-weight:700;font-variant-numeric:tabular-nums}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;background:#E3E8F0}
+.st.open{background:#FFE7B0}.st.laat{background:#FBD5CF;color:#7A1B0C}.st.ok{background:#D3EFDC;color:#0E4D27}
+.fout{color:#A3210E;font-weight:600;margin:0}.fout:empty{display:none}
+#melding{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:14px 22px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100vw - 32px)}
+.btn:disabled{opacity:.5;cursor:default}
+dialog{border:0;border-radius:14px;padding:26px;max-width:460px;width:calc(100vw - 32px);color:var(--navy)}
+dialog::backdrop{background:rgba(1,23,55,.55)}
+.blad{background:#fff;border:1px solid var(--lijn);padding:clamp(20px,5vw,52px);margin-bottom:20px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.blad header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;border-bottom:3px solid var(--geel);padding-bottom:20px;margin-bottom:24px}
+.blad header img{height:74px}
+.blad h2{font-size:28px;margin:0 0 6px}
+.blad .twee{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;margin-bottom:26px}
+.blad table{width:100%;border-collapse:collapse}
+.blad th{background:var(--navy);color:#fff;text-align:left;padding:9px;font-size:13px}
+.blad td{border-bottom:1px solid var(--lijn);padding:9px;vertical-align:top}
+.blad .r{text-align:right;white-space:nowrap}
+.blad .tot td{font-weight:800;font-size:17px;border-bottom:0}
+.blad .betaal{background:var(--licht);border-left:4px solid var(--geel);padding:14px 18px;margin:24px 0}
+.blad footer{color:var(--grijs);font-size:12px;border-top:1px solid var(--lijn);padding-top:14px}
+@media(max-width:600px){.regel,.regel.metbtw{grid-template-columns:1fr 1fr 48px}.regel input:first-child{grid-column:1/-1}.vak{padding:18px}}
+@media print{@page{size:A4;margin:14mm}body{background:#fff}.top,.tabs,.geenprint,#melding,.skip{display:none!important}.zone{padding:0;max-width:none}.blad{border:0;padding:0;margin:0}.blad th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<a class="skip" href="#zone">Naar de inhoud</a>
+<header class="top"><div class="wrap"><img src="/images/vos-sleutel.png" alt=""><strong>Bestuurderszone WaasUp</strong><span id="wie"></span><button id="afmelden" type="button" hidden>Afmelden</button></div></header>
+<main class="zone" id="zone"></main>
+<div id="melding" role="status" hidden></div>
+<dialog id="vraag" aria-labelledby="vraag-t"><div class="stack"><h2 class="h3" id="vraag-t"></h2><p class="lead" id="vraag-p"></p><div class="v" id="vraag-v" hidden><label for="vraag-d">Betaald op</label><input type="date" id="vraag-d"></div><div class="btns"><button class="btn btn-navy" id="vraag-ja" type="button"></button><button class="btn btn-rand" id="vraag-nee" type="button">Annuleren</button></div></div></dialog>
+<script src="/assets/app-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var API = window.WAASUP_BESTUUR_API || '', SLEUTEL = 'waasup-bestuur', zone = document.getElementById('zone');
+  var token = '', D = null, tab = 'facturen', jaar = '';
+  try { token = localStorage.getItem(SLEUTEL) || ''; } catch (x) {}
+
+  function $(s) { return document.querySelector(s); }
+  function e(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function eur(n) { return new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(n || 0); }
+  function getal(s) { s = String(s).replace(/[€\s]/g, ''); if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); return Number(s) || 0; }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function vandaag() { return iso(new Date()); }
+  function plus(s, n) { var p = s.split('-'); return iso(new Date(+p[0], p[1] - 1, +p[2] + n)); }
+  function dag(s) { return s ? s.split('-').reverse().join('/') : ''; }
+  function baas() { return D.ik.rol === 'beheerder'; }
+  function bedrag(f) { return Math.round((f.regels || []).reduce(function (a, r) { var l = r.aantal * r.prijs; return a + l + Math.round(l * r.btw) / 100; }, 0) * 100) / 100; }
+  var mt; function meld(t) { var m = $('#melding'); m.textContent = t; m.hidden = false; clearTimeout(mt); mt = setTimeout(function () { m.hidden = true; }, 4500); }
+  function zetToken(t) { token = t; try { t ? localStorage.setItem(SLEUTEL, t) : localStorage.removeItem(SLEUTEL); } catch (x) {} }
+
+  var FOUTEN = { rechten: 'Dit kan alleen de beheerder.', vast: 'Dit ligt vast en kan niet meer gewijzigd worden.', gegevens: 'Er ontbreken nog gegevens.', status: 'Dit kan niet bij deze factuur.', 'bestaat niet': 'Dit concept bestaat niet meer.', code: 'Deze code klopt niet of is verlopen.' };
+  function roep(o) {
+    o.token = token;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
+      .then(function (r) { return r.json(); }, function () { throw new Error('Geen verbinding. Probeer het opnieuw.'); })
+      .then(function (j) {
+        if (j.ok) return j;
+        if (j.fout === 'sessie') { zetToken(''); D = null; login('Je bent afgemeld. Meld je opnieuw aan.'); }
+        throw new Error(FOUTEN[j.fout] || 'Er ging iets mis. Probeer het opnieuw.');
+      });
+  }
+  // Knop blokkeren zolang de aanvraag loopt, zodat niets dubbel verstuurd wordt
+  function bezig(k, p, foutvak) {
+    var t = k.textContent; k.disabled = true; k.textContent = 'Even geduld…'; if (foutvak) foutvak.textContent = '';
+    return p().catch(function (x) { if (foutvak && foutvak.isConnected) foutvak.textContent = x.message; else meld(x.message); }).then(function () { k.disabled = false; k.textContent = t; });
+  }
+  function vraag(t, p, ja, datum) {
+    return new Promise(function (ok) {
+      var d = $('#vraag'); $('#vraag-t').textContent = t; $('#vraag-p').textContent = p; $('#vraag-ja').textContent = ja;
+      $('#vraag-v').hidden = !datum; $('#vraag-d').value = datum || ''; $('#vraag-d').max = vandaag();
+      var uit = null; $('#vraag-ja').onclick = function () { uit = datum ? $('#vraag-d').value : true; if (uit) d.close(); }; $('#vraag-nee').onclick = function () { d.close(); };
+      d.onclose = function () { ok(uit); }; d.showModal();
+    });
+  }
+  function laad() { return roep({ actie: 'alles' }).then(function (j) { D = j; }); }
+
+  // ---------- Aanmelden ----------
+  function login(tekst) {
+    $('#afmelden').hidden = true; $('#wie').textContent = '';
+    if (!API) { zone.innerHTML = '<div class="vak login stack"><h1 class="h2">Aanmelden</h1><p class="lead">De bestuurderszone is nog niet gekoppeld.</p></div>'; return; }
+    zone.innerHTML = '<form class="vak login stack" id="f1"><h1 class="h2">Aanmelden</h1><p class="lead">' + e(tekst || 'Vul je e-mailadres in. Je krijgt een code van 6 cijfers per mail.') + '</p><div class="v"><label for="mail">E-mailadres</label><input id="mail" type="email" autocomplete="email" required></div><p class="fout" role="alert"></p><button class="btn btn-navy">Stuur mij een code</button></form>';
+    $('#f1').onsubmit = function (ev) { ev.preventDefault(); var m = $('#mail').value.trim(); bezig($('#f1 button'), function () { return roep({ actie: 'code', email: m }).then(function () { codeStap(m); }); }, $('#f1 .fout')); };
+  }
+  function codeStap(m) {
+    zone.innerHTML = '<form class="vak login stack" id="f2"><h1 class="h2">Vul je code in</h1><p class="lead">Is ' + e(m) + ' bekend als bestuurder, dan is er nu een code onderweg. Ze is 10 minuten geldig. Kijk ook bij je spam.</p><div class="v"><label for="code">Code van 6 cijfers</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div><p class="fout" role="alert"></p><button class="btn btn-navy">Aanmelden</button><button class="btn btn-rand" type="button" id="terug">Ander adres of nieuwe code</button></form>';
+    $('#code').focus(); $('#terug').onclick = function () { login(); };
+    $('#f2').onsubmit = function (ev) { ev.preventDefault(); bezig($('#f2 button'), function () { return roep({ actie: 'aanmelden', email: m, code: $('#code').value }).then(function (j) { zetToken(j.token); return laad(); }).then(toon); }, $('#f2 .fout')); };
+  }
+  $('#afmelden').onclick = function () { zetToken(''); D = null; login('Je bent afgemeld op dit toestel.'); };
+
+  // ---------- Overzicht ----------
+  function toon() {
+    $('#afmelden').hidden = false; $('#wie').textContent = 'Dag ' + D.ik.naam;
+    var t = [['facturen', 'Facturen'], ['balans', 'Balans']]; if (baas()) t.push(['gegevens', 'Gegevens WaasUp']);
+    zone.innerHTML = '<div class="tabs" role="tablist">' + t.map(function (x) { return '<button role="tab" type="button" data-t="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="in"></div>';
+    zone.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; toon(); }; });
+    ({ facturen: facturen, balans: balans, gegevens: gegevens })[tab](); scrollTo(0, 0);
+  }
+  function status(f) {
+    if (f.status === 'concept') return '<span class="st">Concept</span>';
+    if (f.status === 'betaald') return '<span class="st ok">Betaald</span>';
+    return f.vervaldatum && f.vervaldatum < vandaag() ? '<span class="st laat">Vervallen</span>' : '<span class="st open">Openstaand</span>';
+  }
+  function lijst(l) {
+    return l.map(function (f) { return '<button type="button" class="item" data-f="' + e(f.id) + '"><span class="m"><b>' + e((f.klant || {}).naam) + '</b><small>' + (f.nummer ? e(f.nummer) + ' · ' : '') + dag(f.datum) + (f.status === 'verstuurd' && f.vervaldatum ? ' · te betalen tegen ' + dag(f.vervaldatum) : '') + '</small></span>' + status(f) + '<span class="b">' + eur(bedrag(f)) + '</span></button>'; }).join('');
+  }
+  function koppelLijst() { zone.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { var f = vind(b.dataset.f); f.status === 'concept' ? bewerk(f) : bekijk(f); }; }); }
+  function vind(id) { return D.facturen.filter(function (f) { return f.id === id; })[0]; }
+  function facturen() {
+    var l = D.facturen.slice().reverse(), c = l.filter(function (f) { return f.status === 'concept'; }), d = l.filter(function (f) { return f.status !== 'concept'; });
+    $('#in').innerHTML = '<div class="btns" style="margin:0 0 20px"><button class="btn btn-geel" id="nieuw" type="button">Nieuwe factuur</button></div>' +
+      (c.length ? '<section class="vak"><h2 class="h3">Concepten</h2>' + lijst(c) + '</section>' : '') +
+      '<section class="vak"><h2 class="h3">Definitieve facturen</h2>' + (d.length ? lijst(d) : '<p class="small">Er zijn nog geen definitieve facturen.</p>') + '</section>';
+    $('#nieuw').onclick = function () { bewerk(null); }; koppelLijst();
+  }
+
+  // ---------- Factuur maken ----------
+  function regelHtml(r) {
+    var b = !!D.inst.btwnr;
+    return '<div class="regel' + (b ? ' metbtw' : '') + '"><input data-r="omschrijving" aria-label="Omschrijving" placeholder="Omschrijving" maxlength="300" value="' + e(r.omschrijving) + '"><input data-r="aantal" aria-label="Aantal" inputmode="decimal" value="' + e(String(r.aantal).replace('.', ',')) + '"><input data-r="prijs" aria-label="Prijs per stuk in euro" inputmode="decimal" placeholder="€" value="' + (r.prijs ? e(String(r.prijs).replace('.', ',')) : '') + '">' +
+      (b ? '<select data-r="btw" aria-label="Btw">' + [0, 6, 21].map(function (x) { return '<option value="' + x + '"' + (x === Number(r.btw) ? ' selected' : '') + '>' + x + ' %</option>'; }).join('') + '</select>' : '') + '<button class="weg" type="button" aria-label="Lijn verwijderen">×</button></div>';
+  }
+  // Haalt naam, adres, btw-nummer en mail uit het antwoord van een partner
+  function ontleed(t) {
+    var u = {}, rest = [], m;
+    if ((m = t.match(/[^\s@<>,;:]+@[^\s@<>,;]+\.[a-z]{2,}/i))) { u.email = m[0]; t = t.replace(m[0], ''); }
+    if ((m = t.match(/(?:BE\s*)?[01]\d{3}[.\s]?\d{3}[.\s]?\d{3}(?!\d)/i))) { var c = m[0].replace(/\D/g, ''); u.btw = 'BE ' + c.slice(0, 4) + '.' + c.slice(4, 7) + '.' + c.slice(7); t = t.replace(m[0], ''); }
+    var LAB = [['naam', /^(bedrijfs?naam|firmanaam|firma|bedrijf|naam bedrijf|vennootschap|naam)$/i], ['contact', /^(contact|contactpersoon|t\.?a\.?v\.?|ter attentie van)$/i], ['straat', /^(adres|straat|facturatieadres|straat en nummer)$/i], ['gemeente', /^(gemeente|postcode|plaats|stad|postcode en gemeente)$/i], ['x', /^(e-?mail(adres)?|mail|btw.*|ondernemingsn.*|kbo.*|tel.*|gsm.*)$/i]];
+    t.split(/\n/).forEach(function (l) {
+      l = l.trim(); if (!l) return; var i = l.indexOf(':'), k = '', w = l;
+      if (i > 0) LAB.forEach(function (x) { if (!k && x[1].test(l.slice(0, i).trim())) { k = x[0]; w = l.slice(i + 1).trim(); } });
+      if (k === 'x' || !w || /^(btw|e-?mail|kbo|tel|gsm|ondernemingsn)/i.test(w)) return;
+      var p = w.match(/^(.*?)[,\s]*\b([1-9]\d{3}\s+[A-Za-zÀ-ÿ].*)$/);
+      if (p && k !== 'naam' && k !== 'contact') { u.gemeente = p[2]; w = p[1].trim(); if (!w) return; if (/\d/.test(w)) { u.straat = w; return; } }
+      if (k) { u[k] = w; return; } rest.push(w);
+    });
+    rest = rest.filter(function (l) { return !/^(dag|beste|hallo|hoi|goeie|groet|mvg|met vriendelijke|bedankt|alvast|hierbij)/i.test(l) && l.length < 80; });
+    if (!u.straat) for (var i = 0; i < rest.length; i++) if (/^[A-Za-zÀ-ÿ.'’ -]{4,}\s\d+\s?[a-z]?(\s?(bus|b)\s?\w+)?$/i.test(rest[i])) { u.straat = rest.splice(i, 1)[0]; break; }
+    if (!u.naam && rest.length) u.naam = rest.shift();
+    return u;
+  }
+  function bewerk(f) {
+    var I = D.inst, nieuw = !f;
+    f = f ? JSON.parse(JSON.stringify(f)) : { datum: vandaag(), vervaldatum: plus(vandaag(), Number(I.termijn) || 30), klant: {}, regels: [], btwNoot: I.btwNoot };
+    if (!f.regels.length) f.regels = [{ omschrijving: '', aantal: 1, prijs: 0, btw: Number(I.btwStd) || 0 }];
+    var k = f.klant;
+    function v(id, l, w, x) { return '<div class="v"><label for="' + id + '">' + l + '</label><input id="' + id + '" value="' + e(w) + '" ' + (x || '') + '></div>'; }
+    zone.innerHTML = '<div class="btns" style="margin:0 0 20px"><button class="btn btn-rand" type="button" id="terug">← Overzicht</button></div><h1 class="h2" style="margin-bottom:20px">' + (nieuw ? 'Nieuwe factuur' : 'Concept aanpassen') + '</h1>' +
+      '<section class="vak stack"><h2 class="h3">Partner</h2><div class="v"><label for="plak">Antwoord van de partner plakken (niet verplicht)</label><textarea id="plak" placeholder="Plak hier de mail of het bericht met de factuurgegevens"></textarea></div><button class="btn btn-rand" type="button" id="invullen" style="align-self:flex-start">Gegevens invullen</button>' +
+      '<div class="rij">' + v('k-naam', 'Naam van het bedrijf', k.naam, 'maxlength="120"') + v('k-contact', 'Contactpersoon', k.contact, 'maxlength="120"') + v('k-straat', 'Straat en nummer', k.straat, 'maxlength="160"') + v('k-gemeente', 'Postcode en gemeente', k.gemeente, 'maxlength="120"') + v('k-btw', 'Btw- of ondernemingsnummer', k.btw, 'maxlength="40"') + v('k-email', 'E-mailadres', k.email, 'type="email" maxlength="120"') + '</div></section>' +
+      '<section class="vak stack"><h2 class="h3">Factuur</h2><div class="rij">' + v('datum', 'Factuurdatum', f.datum, 'type="date"') + v('vervaldatum', 'Te betalen tegen', f.vervaldatum, 'type="date"') + v('referentie', 'Referentie van de partner', f.referentie, 'maxlength="80"') + v('periode', 'Activiteit of periode', f.periode, 'maxlength="160"') + '</div>' +
+      '<h3 class="h3" style="font-size:16px">Omschrijving, aantal en prijs per stuk</h3><div id="regels" class="stack" style="gap:10px">' + f.regels.map(regelHtml).join('') + '</div><button class="btn btn-rand" type="button" id="erbij" style="align-self:flex-start">Lijn toevoegen</button><p class="h3">Totaal: <span id="totaal"></span></p></section>' +
+      '<p class="fout" id="ff" role="alert"></p><div class="btns"><button class="btn btn-navy" type="button" id="bewaar">Concept bewaren</button><button class="btn btn-rand" type="button" id="voorbeeld">Voorbeeld en definitief maken</button>' + (nieuw ? '' : '<button class="btn btn-rand" type="button" id="weg">Concept verwijderen</button>') + '</div>';
+    function lees() {
+      ['naam', 'contact', 'straat', 'gemeente', 'btw', 'email'].forEach(function (x) { f.klant[x] = $('#k-' + x).value.trim(); });
+      ['datum', 'vervaldatum', 'referentie', 'periode'].forEach(function (x) { f[x] = $('#' + x).value.trim(); });
+      f.regels = [].map.call(zone.querySelectorAll('.regel'), function (r) { var b = r.querySelector('[data-r=btw]'); return { omschrijving: r.querySelector('[data-r=omschrijving]').value.trim(), aantal: getal(r.querySelector('[data-r=aantal]').value), prijs: Math.round(getal(r.querySelector('[data-r=prijs]').value) * 100) / 100, btw: b ? Number(b.value) : 0 }; }).filter(function (r) { return r.omschrijving || r.prijs; });
+      return f;
+    }
+    function tel() { $('#totaal').textContent = eur(bedrag(lees())); }
+    function bewaar() {
+      lees(); if (!f.klant.naam) throw new Error('Vul de naam van het bedrijf in.'); if (!f.datum) throw new Error('Vul de factuurdatum in.');
+      return roep({ actie: 'concept', factuur: f }).then(function (j) { f.id = j.id; return laad(); });
+    }
+    function veilig(p) { return function () { return Promise.resolve().then(p); }; }
+    $('#regels').oninput = tel; $('#regels').onclick = function (ev) { if (ev.target.classList.contains('weg')) { ev.target.parentNode.remove(); tel(); } };
+    $('#erbij').onclick = function () { $('#regels').insertAdjacentHTML('beforeend', regelHtml({ aantal: 1, btw: I.btwStd })); };
+    $('#invullen').onclick = function () { var u = ontleed($('#plak').value), n = 0; Object.keys(u).forEach(function (x) { if ($('#k-' + x)) { $('#k-' + x).value = u[x]; n++; } }); meld(n ? n + ' velden ingevuld. Kijk ze even na.' : 'Ik vond geen gegevens in deze tekst.'); };
+    $('#terug').onclick = function () { tab = 'facturen'; toon(); };
+    $('#bewaar').onclick = function () { bezig(this, veilig(function () { return bewaar().then(function () { tab = 'facturen'; toon(); meld('Concept bewaard.'); }); }), $('#ff')); };
+    $('#voorbeeld').onclick = function () { bezig(this, veilig(function () { return bewaar().then(function () { bekijk(vind(f.id)); }); }), $('#ff')); };
+    if (!nieuw) $('#weg').onclick = function () { var b = this; vraag('Concept verwijderen?', 'Dit concept voor ' + f.klant.naam + ' verdwijnt definitief.', 'Verwijderen').then(function (ja) { if (ja) bezig(b, function () { return roep({ actie: 'concept-weg', id: f.id }).then(laad).then(function () { tab = 'facturen'; toon(); meld('Concept verwijderd.'); }); }, $('#ff')); }); };
+    tel(); scrollTo(0, 0);
+  }
+
+  // ---------- Factuur bekijken ----------
+  function blad(f) {
+    var I = D.inst, k = f.klant, b = !!I.btwnr, btw = f.regels.reduce(function (a, r) { return a + Math.round(r.aantal * r.prijs * r.btw) / 100; }, 0);
+    function l(a) { return a.filter(Boolean).map(e).join('<br>'); }
+    return '<article class="blad"><header><img src="/images/logo-waasup.png" alt="WaasUp"><div>' + l([I.naam, I.straat, I.gemeente, 'Ondernemingsnr. ' + I.ondernemingsnr, I.rpr, I.btwnr && 'Btw ' + I.btwnr, I.email, I.web]) + '</div></header>' +
+      '<div class="twee"><div><h2>' + (f.nummer ? 'Factuur ' + e(f.nummer) : 'Factuur (concept)') + '</h2>Factuurdatum: ' + dag(f.datum) + (f.vervaldatum ? '<br>Te betalen tegen: ' + dag(f.vervaldatum) : '') + (f.referentie ? '<br>Referentie: ' + e(f.referentie) : '') + (f.periode ? '<br>Betreft: ' + e(f.periode) : '') + '</div><div><b>Aan</b><br>' + l([k.naam, k.contact && 'T.a.v. ' + k.contact, k.straat, k.gemeente, k.btw]) + '</div></div>' +
+      '<table><thead><tr><th>Omschrijving</th><th class="r">Aantal</th><th class="r">Prijs</th>' + (b ? '<th class="r">Btw</th>' : '') + '<th class="r">Bedrag</th></tr></thead><tbody>' + f.regels.map(function (r) { return '<tr><td>' + e(r.omschrijving) + '</td><td class="r">' + e(String(r.aantal).replace('.', ',')) + '</td><td class="r">' + eur(r.prijs) + '</td>' + (b ? '<td class="r">' + r.btw + ' %</td>' : '') + '<td class="r">' + eur(r.aantal * r.prijs) + '</td></tr>'; }).join('') +
+      (btw ? '<tr><td class="r" colspan="' + (b ? 4 : 3) + '">Btw</td><td class="r">' + eur(btw) + '</td></tr>' : '') + '<tr class="tot"><td class="r" colspan="' + (b ? 4 : 3) + '">Te betalen</td><td class="r">' + eur(bedrag(f)) + '</td></tr></tbody></table>' +
+      '<div class="betaal">' + (f.status === 'betaald' ? 'Betaald op ' + dag(f.betaaldOp) + '.' : 'Gelieve te betalen op rekening <b>' + e(I.iban || '(rekeningnummer ontbreekt)') + '</b>' + (I.bic ? ' (BIC ' + e(I.bic) + ')' : '') + ' op naam van ' + e(I.naam) + (f.nummer ? ', met vermelding van <b>' + e(f.nummer) + '</b>' : '') + '.') + '</div>' +
+      (f.btwNoot ? '<p>' + e(f.btwNoot) + '</p>' : '') + '<footer>' + e(I.voet) + '</footer></article>';
+  }
+  function bericht(f) {
+    return 'Dag ' + (f.klant.contact || 'iedereen van ' + f.klant.naam) + ',\n\nBedankt om WaasUp te steunen. In bijlage vind je factuur ' + f.nummer + ' van ' + eur(bedrag(f)) + (f.periode ? ' voor ' + f.periode : '') + '.' +
+      '\n\nWil je het bedrag' + (f.vervaldatum ? ' ten laatste op ' + dag(f.vervaldatum) : '') + ' overschrijven op ' + D.inst.iban + ', met vermelding van ' + f.nummer + '?\n\nHeb je een vraag, antwoord dan gerust op dit bericht.\n\nGroeten,\n' + D.ik.naam + '\nWaasUp';
+  }
+  function bekijk(f) {
+    var c = f.status === 'concept';
+    zone.innerHTML = '<div class="btns geenprint" style="margin:0 0 20px"><button class="btn btn-rand" type="button" id="terug">← ' + (c ? 'Aanpassen' : 'Overzicht') + '</button>' + (c ? '<button class="btn btn-geel" type="button" id="def">Definitief maken</button>' : '<button class="btn btn-navy" type="button" id="pdf">Afdrukken of bewaren als pdf</button>' + (f.status === 'verstuurd' && baas() ? '<button class="btn btn-geel" type="button" id="bet">Betaling ontvangen</button>' : '')) + '</div><p class="fout geenprint" id="ff" role="alert"></p>' + blad(f) +
+      (c ? '' : '<section class="vak stack geenprint"><h2 class="h3">Bericht voor de partner</h2><p class="small">Bewaar de factuur eerst als pdf en voeg ze zelf toe als bijlage.</p><div class="v"><label for="ber">Tekst</label><textarea id="ber" style="min-height:260px">' + e(bericht(f)) + '</textarea></div><div class="btns"><button class="btn btn-navy" type="button" id="kop">Tekst kopiëren</button><button class="btn btn-rand" type="button" id="mailen">Openen in mail</button><button class="btn btn-rand" type="button" id="wa">Openen in WhatsApp</button></div></section>');
+    $('#terug').onclick = function () { c ? bewerk(f) : (tab = 'facturen', toon()); };
+    if (c) $('#def').onclick = function () {
+      var b = this, x = !D.inst.iban ? 'Het rekeningnummer van WaasUp ontbreekt nog bij Gegevens WaasUp.' : !(bedrag(f) > 0) ? 'Vul eerst minstens één lijn met een bedrag in.' : !f.klant.straat || !f.klant.gemeente ? 'Vul eerst het volledige adres van de partner in.' : '';
+      if (x) { $('#ff').textContent = x; return; }
+      vraag('Factuur definitief maken?', 'De factuur krijgt een vast nummer. Daarna kan niemand ze nog wijzigen of verwijderen.', 'Definitief maken').then(function (ja) { if (ja) bezig(b, function () { return roep({ actie: 'definitief', factuur: f }).then(laad, function (y) { return D ? laad().then(function () { throw y; }) : Promise.reject(y); }).then(function () { bekijk(vind(f.id)); meld('Factuur ' + vind(f.id).nummer + ' is definitief.'); }); }, $('#ff')); });
+    }; else {
+      $('#pdf').onclick = function () { var t = document.title; document.title = 'WaasUp factuur ' + f.nummer; print(); document.title = t; };
+      $('#kop').onclick = function () { navigator.clipboard.writeText($('#ber').value).then(function () { meld('Tekst gekopieerd.'); }, function () { $('#ber').select(); meld('Kopiëren lukte niet. De tekst is geselecteerd.'); }); };
+      $('#mailen').onclick = function () { location.href = 'mailto:' + encodeURIComponent(f.klant.email || '') + '?subject=' + encodeURIComponent('Factuur ' + f.nummer + ' WaasUp') + '&body=' + encodeURIComponent($('#ber').value); };
+      $('#wa').onclick = function () { open('https://wa.me/?text=' + encodeURIComponent($('#ber').value), '_blank', 'noopener'); };
+      if ($('#bet')) $('#bet').onclick = function () { var b = this; vraag('Betaling ontvangen?', eur(bedrag(f)) + ' van ' + f.klant.naam + '. Het bedrag komt automatisch bij de inkomsten.', 'Op betaald zetten', vandaag()).then(function (op) { if (op) bezig(b, function () { return roep({ actie: 'betaald', id: f.id, op: op }).then(laad).then(function () { bekijk(vind(f.id)); meld('Betaling geboekt.'); }); }, $('#ff')); }); };
+    }
+    scrollTo(0, 0);
+  }
+
+  // ---------- Balans ----------
+  function som(l, s) { return l.reduce(function (a, b) { return a + (b.soort === s ? b.bedrag : 0); }, 0); }
+  function balans(b0) {
+    var jaren = {}; jaren[vandaag().slice(0, 4)] = 1; D.boekingen.forEach(function (b) { if (b.datum) jaren[b.datum.slice(0, 4)] = 1; }); jaar = jaar || vandaag().slice(0, 4);
+    var l = D.boekingen.filter(function (b) { return b.datum.slice(0, 4) === jaar; }).sort(function (a, b) { return a.datum < b.datum ? 1 : -1; }), i = som(l, 'in'), u = som(l, 'uit');
+    var open = D.facturen.filter(function (f) { return f.status === 'verstuurd'; }), b = b0 && b0.id ? b0 : { datum: vandaag(), soort: 'uit' };
+    $('#in').innerHTML = '<div class="v" style="max-width:180px;margin-bottom:16px"><label for="jaar">Jaar</label><select id="jaar">' + Object.keys(jaren).sort().reverse().map(function (x) { return '<option' + (x === jaar ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+      '<div class="cijfers">' + [['Inkomsten', i], ['Uitgaven', u], ['Resultaat ' + jaar, i - u], ['Nog te ontvangen', open.reduce(function (a, f) { return a + bedrag(f); }, 0)]].map(function (x) { return '<div class="cijfer"><span>' + x[0] + '</span><b>' + eur(x[1]) + '</b></div>'; }).join('') + '</div>' +
+      (open.length ? '<section class="vak"><h2 class="h3">Openstaande facturen</h2>' + lijst(open) + '</section>' : '') +
+      (baas() ? '<form class="vak stack" id="fb"><h2 class="h3">' + (b.id ? 'Boeking aanpassen' : 'Boeking toevoegen') + '</h2><div class="rij"><div class="v"><label for="b-soort">Soort</label><select id="b-soort"><option value="uit">Uitgave</option><option value="in"' + (b.soort === 'in' ? ' selected' : '') + '>Inkomst</option></select></div><div class="v"><label for="b-datum">Datum</label><input id="b-datum" type="date" required value="' + e(b.datum) + '"></div><div class="v"><label for="b-bedrag">Bedrag in euro</label><input id="b-bedrag" inputmode="decimal" required value="' + e(b.bedrag ? String(b.bedrag).replace('.', ',') : '') + '"></div><div class="v"><label for="b-omschrijving">Omschrijving</label><input id="b-omschrijving" required maxlength="200" value="' + e(b.omschrijving) + '"></div><div class="v"><label for="b-partij">Van of aan wie</label><input id="b-partij" maxlength="120" value="' + e(b.partij) + '"></div><div class="v"><label for="b-categorie">Categorie</label><input id="b-categorie" maxlength="60" list="cat" value="' + e(b.categorie) + '"><datalist id="cat"><option>Partnergeld<option>Subsidie<option>Gift<option>Materiaal<option>Drukwerk<option>Huur<option>Verzekering<option>Website en software<option>Bankkosten</datalist></div></div><p class="fout" role="alert"></p><div class="btns"><button class="btn btn-navy">Bewaren</button>' + (b.id ? '<button class="btn btn-rand" type="button" id="b-weg">Verwijderen</button><button class="btn btn-rand" type="button" id="b-nee">Annuleren</button>' : '') + '</div></form>' : '') +
+      '<section class="vak"><h2 class="h3">Inkomsten en uitgaven ' + jaar + '</h2>' + (l.map(function (x) { var t = baas() && !x.factuurNr ? 'button' : 'div'; return '<' + t + (t === 'button' ? ' type="button" data-b="' + e(x.id) + '"' : '') + ' class="item"><span class="m"><b>' + e(x.omschrijving) + '</b><small>' + [dag(x.datum), x.partij, x.categorie].filter(Boolean).map(e).join(' · ') + '</small></span><span class="b">' + (x.soort === 'uit' ? '− ' : '+ ') + eur(x.bedrag) + '</span></' + t + '>'; }).join('') || '<p class="small">Nog geen boekingen in ' + jaar + '.</p>') + '</section>';
+    $('#jaar').onchange = function () { jaar = this.value; balans(); }; koppelLijst();
+    zone.querySelectorAll('[data-b]').forEach(function (k) { k.onclick = function () { balans(D.boekingen.filter(function (x) { return x.id === k.dataset.b; })[0]); $('#fb').scrollIntoView(); }; });
+    if (!baas()) return;
+    $('#fb').onsubmit = function (ev) {
+      ev.preventDefault(); var o = { id: b.id }; ['soort', 'datum', 'omschrijving', 'partij', 'categorie'].forEach(function (x) { o[x] = $('#b-' + x).value.trim(); }); o.bedrag = getal($('#b-bedrag').value);
+      if (!(o.bedrag > 0)) { $('#fb .fout').textContent = 'Vul een bedrag in dat groter is dan 0.'; return; }
+      bezig($('#fb .btn-navy'), function () { return roep({ actie: 'boeking', boeking: o }).then(laad).then(function () { jaar = o.datum.slice(0, 4); balans(); meld('Boeking bewaard.'); }); }, $('#fb .fout'));
+    };
+    if (b.id) { $('#b-nee').onclick = function () { balans(); }; $('#b-weg').onclick = function () { var k = this; vraag('Boeking verwijderen?', b.omschrijving + ', ' + eur(b.bedrag), 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'boeking-weg', id: b.id }).then(laad).then(function () { balans(); meld('Boeking verwijderd.'); }); }, $('#fb .fout')); }); }; }
+  }
+
+  // ---------- Gegevens WaasUp ----------
+  function gegevens() {
+    var L = { naam: 'Officiële naam', straat: 'Straat en nummer', gemeente: 'Postcode en gemeente', ondernemingsnr: 'Ondernemingsnummer', rpr: 'RPR', btwnr: 'Btw-nummer (leeg als WaasUp niet btw-plichtig is)', email: 'E-mailadres', web: 'Website', iban: 'Rekeningnummer (IBAN)', bic: 'BIC', termijn: 'Betaaltermijn in dagen', btwNoot: 'Vermelding over btw', voet: 'Tekst onderaan de factuur' };
+    $('#in').innerHTML = '<form class="vak stack" id="fg"><h2 class="h3">Gegevens op de facturen</h2><div class="rij">' + Object.keys(L).map(function (k) { return '<div class="v"><label for="g-' + k + '">' + L[k] + '</label><input id="g-' + k + '" maxlength="300" value="' + e(D.inst[k]) + '"></div>'; }).join('') + '</div><p class="fout" role="alert"></p><button class="btn btn-navy" style="align-self:flex-start">Bewaren</button></form>';
+    $('#fg').onsubmit = function (ev) { ev.preventDefault(); var o = {}; Object.keys(L).forEach(function (k) { o[k] = $('#g-' + k).value.trim(); }); bezig($('#fg button'), function () { return roep({ actie: 'instellingen', inst: o }).then(function (j) { D.inst = j.inst; meld('Gegevens bewaard.'); }); }, $('#fg .fout')); };
+  }
+
+  if (API && token) { zone.innerHTML = '<p class="lead">Even laden…</p>'; laad().then(toon).catch(function (x) { if (token) { zone.innerHTML = '<div class="vak stack"><p class="lead">' + e(x.message) + '</p><button class="btn btn-navy" type="button" style="align-self:flex-start">Opnieuw proberen</button></div>'; $('.vak button').onclick = function () { location.reload(); }; } }); } else login();
+})();
+</script>
+</body>
+</html>

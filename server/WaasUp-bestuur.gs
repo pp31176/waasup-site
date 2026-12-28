@@ -1,0 +1,290 @@
+/**
+ * WaasUp – bestuurderszone-server (Google Apps Script, gratis)
+ *
+ * Wat doet dit?
+ *  - Aanmelden zonder wachtwoord: een bestuurder vult zijn e-mailadres in op waasup.be/bestuur,
+ *    krijgt een code van 6 cijfers per mail en is daarna 30 dagen aangemeld op dat toestel.
+ *  - Alleen e-mailadressen in het tabblad "Bestuurders" (Actief = ja) kunnen zich aanmelden.
+ *  - Facturen: concept maken en aanpassen, definitief maken. Bij definitief krijgt de factuur het
+ *    volgende vaste nummer (JJJJ-001, JJJJ-002, ...) en kan ze daarna door niemand meer gewijzigd
+ *    of verwijderd worden. Zo klopt de nummering altijd.
+ *  - Boekhouding: inkomsten, uitgaven en balans. Betalingen, boekingen en de gegevens van WaasUp
+ *    kan alleen een bestuurder met de rol "beheerder" invullen.
+ *  - Elk tabblad "Logboek" houdt bij wie wat deed en wanneer.
+ *
+ * Installeren: zie server/LEESMIJ-bestuur.md
+ */
+
+var BLADEN = {
+  Bestuurders: ['E-mail', 'Naam', 'Rol', 'Actief'],
+  Facturen: ['Id', 'Nummer', 'Status', 'Factuurdatum', 'Vervaldag', 'Partij', 'Bedrag', 'Betaald op', 'Gemaakt door', 'Gemaakt op', 'Definitief op', 'Gegevens'],
+  Boekingen: ['Id', 'Datum', 'Soort', 'Categorie', 'Omschrijving', 'Partij', 'Bedrag', 'Factuur', 'Door', 'Op'],
+  Instellingen: ['Sleutel', 'Waarde'],
+  Logboek: ['Wanneer', 'Wie', 'Actie', 'Details']
+};
+var STANDAARD = {
+  naam: 'Waas Up vzw', straat: 'Vijfhuizenstraat 13', gemeente: '9140 Temse', ondernemingsnr: 'BE 1035.868.047',
+  rpr: 'RPR Gent, afdeling Dendermonde', btwnr: '', email: 'info@waasup.be', web: 'waasup.be', iban: '', bic: '',
+  btwStd: '0', termijn: '30', btwNoot: 'Waas Up vzw is niet btw-plichtig. Op deze factuur wordt geen btw aangerekend.',
+  voet: 'Bedankt om Temse mee een warm hart toe te dragen.'
+};
+var AFZENDER = 'WaasUp';
+var ANTWOORD_ADRES = 'info@waasup.be';
+var SESSIE_DAGEN = 30;
+
+// Eenmalig uitvoeren na het plakken (knop ▶ Uitvoeren, functie "installeer")
+function installeer() {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(BLADEN).forEach(function (n) {
+    var sh = ss.getSheetByName(n) || ss.insertSheet(n);
+    if (sh.getLastRow() === 0) { sh.appendRow(BLADEN[n]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, BLADEN[n].length).setFontWeight('bold'); }
+  });
+  var inst = ss.getSheetByName('Instellingen');
+  if (inst.getLastRow() === 1) Object.keys(STANDAARD).forEach(function (k) { inst.appendRow([k, STANDAARD[k]]); });
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('GEHEIM')) p.setProperty('GEHEIM', Utilities.getUuid() + Utilities.getUuid());
+  var leeg = ss.getSheetByName('Blad1') || ss.getSheetByName('Sheet1');
+  if (leeg && leeg.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(leeg);
+  log_('installatie', 'installeer', 'tabbladen klaar');
+}
+
+function doGet() { return ContentService.createTextOutput('De WaasUp bestuurderszone-server werkt.'); }
+
+function doPost(e) {
+  var d;
+  try { d = JSON.parse(e.postData.contents); } catch (x) { return uit({ ok: false, fout: 'json' }); }
+  try {
+    if (d.actie === 'code') return uit(stuurCode(d));
+    if (d.actie === 'aanmelden') return uit(aanmelden(d));
+    var wie = sessie_(d.token);
+    if (!wie) return uit({ ok: false, fout: 'sessie' });
+    var slot = LockService.getScriptLock();
+    slot.waitLock(20000);
+    try {
+      switch (d.actie) {
+        case 'alles': return uit(alles(wie));
+        case 'concept': return uit(bewaarConcept(wie, d.factuur));
+        case 'concept-weg': return uit(verwijderConcept(wie, d.id));
+        case 'definitief': return uit(maakDefinitief(wie, d.factuur));
+        case 'betaald': return uit(zetBetaald(wie, d.id, d.op));
+        case 'boeking': return uit(bewaarBoeking(wie, d.boeking));
+        case 'boeking-weg': return uit(verwijderBoeking(wie, d.id));
+        case 'instellingen': return uit(bewaarInstellingen(wie, d.inst));
+        case 'afmelden': return uit({ ok: true });
+      }
+      return uit({ ok: false, fout: 'actie' });
+    } finally { slot.releaseLock(); }
+  } catch (x) {
+    console.error(x);
+    return uit({ ok: false, fout: 'server', melding: String(x.message || x) });
+  }
+}
+
+// ---------- Aanmelden ----------
+
+function stuurCode(d) {
+  var mail = schoon(d.email, 120).toLowerCase();
+  var cache = CacheService.getScriptCache(), teller = Number(cache.get('aantal:' + mail) || 0);
+  if (!mailOk(mail) || teller >= 5) return { ok: true };             // max 5 codes per uur per adres
+  cache.put('aantal:' + mail, String(teller + 1), 3600);
+  var b = bestuurder_(mail);
+  if (!b) return { ok: true };                                       // zelfde antwoord: verraadt niet wie bestuurder is
+  var code = String(Math.floor(100000 + Math.random() * 900000));
+  cache.put('code:' + mail, JSON.stringify({ code: code, pogingen: 0 }), 600);
+  stuurMail(mail, 'Je code voor de WaasUp-bestuurderszone: ' + code,
+    '<p>Dag ' + html(b.naam || '') + ',</p><p>Vul deze code in op waasup.be/bestuur om je aan te melden:</p>' +
+    '<p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#011737;margin:18px 0">' + code + '</p>' +
+    '<p>De code is 10 minuten geldig. Heb je dit niet zelf gevraagd? Dan mag je deze mail gewoon negeren.</p>');
+  return { ok: true };
+}
+
+function aanmelden(d) {
+  var mail = schoon(d.email, 120).toLowerCase(), cache = CacheService.getScriptCache();
+  var bewaard = cache.get('code:' + mail);
+  if (!bewaard) return { ok: false, fout: 'code' };
+  bewaard = JSON.parse(bewaard);
+  if (String(d.code).replace(/\D/g, '') !== bewaard.code) {
+    bewaard.pogingen++;
+    if (bewaard.pogingen >= 5) cache.remove('code:' + mail); else cache.put('code:' + mail, JSON.stringify(bewaard), 600);
+    return { ok: false, fout: 'code' };
+  }
+  cache.remove('code:' + mail);
+  var b = bestuurder_(mail);
+  if (!b) return { ok: false, fout: 'code' };
+  var tot = Date.now() + SESSIE_DAGEN * 864e5;
+  var basis = mail + '|' + tot;
+  log_(mail, 'aangemeld', '');
+  return { ok: true, token: basis + '|' + teken_(basis), naam: b.naam, rol: b.rol };
+}
+
+function sessie_(token) {
+  var t = String(token || '').split('|');
+  if (t.length !== 3) return null;
+  var basis = t[0] + '|' + t[1];
+  if (teken_(basis) !== t[2] || Number(t[1]) < Date.now()) return null;
+  var b = bestuurder_(t[0]);              // wie uit de lijst gaat of op Actief = nee staat, is meteen afgemeld
+  return b ? { mail: t[0], naam: b.naam, rol: b.rol } : null;
+}
+
+function teken_(s) {
+  var g = PropertiesService.getScriptProperties().getProperty('GEHEIM');
+  if (!g) throw new Error('Voer eerst de functie installeer uit.');
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, g)).replace(/=+$/, '');
+}
+
+function bestuurder_(mail) {
+  var rijen = rijen_('Bestuurders');
+  for (var i = 0; i < rijen.length; i++) {
+    var r = rijen[i];
+    if (String(r['E-mail']).trim().toLowerCase() === mail && String(r.Actief).trim().toLowerCase() !== 'nee')
+      return { naam: String(r.Naam || ''), rol: String(r.Rol).trim().toLowerCase() === 'beheerder' ? 'beheerder' : 'bestuurder' };
+  }
+  return null;
+}
+
+// ---------- Gegevens ----------
+
+function alles(wie) {
+  return {
+    ok: true, ik: wie, inst: instellingen_(),
+    facturen: rijen_('Facturen').map(factuurUitRij_),
+    boekingen: rijen_('Boekingen').map(function (r) {
+      return { id: r.Id, datum: dt_(r.Datum), soort: r.Soort, categorie: r.Categorie, omschrijving: r.Omschrijving, partij: r.Partij, bedrag: Number(r.Bedrag) || 0, factuurNr: r.Factuur };
+    })
+  };
+}
+
+function factuurUitRij_(r) {
+  var g = {}; try { g = JSON.parse(r.Gegevens || '{}'); } catch (x) {}
+  g.id = r.Id; g.nummer = String(r.Nummer || ''); g.status = r.Status; g.betaaldOp = dt_(r['Betaald op']) || null;
+  g.door = r['Gemaakt door']; return g;
+}
+
+function schoonFactuur_(f) {
+  f = f || {};
+  var k = f.klant || {};
+  var regels = (f.regels || []).slice(0, 30).map(function (x) {
+    return { omschrijving: schoon(x.omschrijving, 300), aantal: Number(x.aantal) || 0, prijs: Math.round((Number(x.prijs) || 0) * 100) / 100, btw: [0, 6, 21].indexOf(Number(x.btw)) >= 0 ? Number(x.btw) : 0 };
+  });
+  return {
+    datum: datumOk(f.datum), vervaldatum: datumOk(f.vervaldatum), referentie: schoon(f.referentie, 80), periode: schoon(f.periode, 160),
+    btwNoot: schoon(f.btwNoot, 300),
+    klant: { naam: schoon(k.naam, 120), contact: schoon(k.contact, 120), straat: schoon(k.straat, 160), gemeente: schoon(k.gemeente, 120), btw: schoon(k.btw, 40), email: schoon(k.email, 120) },
+    regels: regels
+  };
+}
+function bedrag_(f) {
+  return Math.round(f.regels.reduce(function (a, r) { var l = r.aantal * r.prijs; return a + l + Math.round(l * r.btw) / 100; }, 0) * 100) / 100;
+}
+
+function bewaarConcept(wie, f) {
+  var g = schoonFactuur_(f);
+  if (!g.klant.naam || !g.datum) return { ok: false, fout: 'gegevens' };
+  var sh = blad_('Facturen'), id = schoon(f && f.id, 40), nu = new Date();
+  if (id) {
+    var rij = zoek_('Facturen', id);
+    if (!rij) return { ok: false, fout: 'bestaat niet' };
+    if (rij.r.Status !== 'concept') return { ok: false, fout: 'vast' };
+    zetRij_(sh, rij.nr, { Factuurdatum: g.datum, Vervaldag: g.vervaldatum, Partij: g.klant.naam, Bedrag: bedrag_(g), Gegevens: JSON.stringify(g) });
+  } else {
+    id = 'f' + nu.getTime().toString(36);
+    voegToe_('Facturen', { Id: id, Nummer: '', Status: 'concept', Factuurdatum: g.datum, Vervaldag: g.vervaldatum, Partij: g.klant.naam, Bedrag: bedrag_(g), 'Gemaakt door': wie.mail, 'Gemaakt op': nu, Gegevens: JSON.stringify(g) });
+  }
+  log_(wie.mail, 'concept bewaard', g.klant.naam);
+  return { ok: true, id: id };
+}
+
+function verwijderConcept(wie, id) {
+  var rij = zoek_('Facturen', schoon(id, 40));
+  if (!rij) return { ok: true };
+  if (rij.r.Status !== 'concept') return { ok: false, fout: 'vast' };
+  blad_('Facturen').deleteRow(rij.nr);
+  log_(wie.mail, 'concept verwijderd', rij.r.Partij);
+  return { ok: true };
+}
+
+function maakDefinitief(wie, f) {
+  var r = bewaarConcept(wie, f);
+  if (!r.ok) return r;
+  var rij = zoek_('Facturen', r.id), g = JSON.parse(rij.r.Gegevens);
+  var jaar = g.datum.slice(0, 4), hoogste = 0;
+  rijen_('Facturen').forEach(function (x) { var n = String(x.Nummer || ''); if (n.indexOf(jaar + '-') === 0) hoogste = Math.max(hoogste, Number(n.split('-')[1]) || 0); });
+  var nummer = jaar + '-' + ('00' + (hoogste + 1)).slice(-3);
+  zetRij_(blad_('Facturen'), rij.nr, { Nummer: nummer, Status: 'verstuurd', 'Definitief op': new Date() });
+  log_(wie.mail, 'factuur definitief', nummer + ' ' + g.klant.naam + ' € ' + bedrag_(g));
+  return { ok: true, id: r.id, nummer: nummer };
+}
+
+function zetBetaald(wie, id, op) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Facturen', schoon(id, 40));
+  if (!rij || rij.r.Status !== 'verstuurd') return { ok: false, fout: 'status' };
+  op = datumOk(op) || Utilities.formatDate(new Date(), 'Europe/Brussels', 'yyyy-MM-dd');
+  zetRij_(blad_('Facturen'), rij.nr, { Status: 'betaald', 'Betaald op': op });
+  voegToe_('Boekingen', { Id: 'b' + rij.r.Id, Datum: op, Soort: 'in', Categorie: 'Partnergeld', Omschrijving: 'Factuur ' + rij.r.Nummer, Partij: rij.r.Partij, Bedrag: Number(rij.r.Bedrag) || 0, Factuur: rij.r.Nummer, Door: wie.mail, Op: new Date() });
+  log_(wie.mail, 'factuur betaald', rij.r.Nummer + ' op ' + op);
+  return { ok: true };
+}
+
+function bewaarBoeking(wie, b) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  b = b || {};
+  var d = { Datum: datumOk(b.datum), Soort: b.soort === 'uit' ? 'uit' : 'in', Categorie: schoon(b.categorie, 60), Omschrijving: schoon(b.omschrijving, 200), Partij: schoon(b.partij, 120), Bedrag: Math.round((Number(b.bedrag) || 0) * 100) / 100 };
+  if (!d.Datum || !d.Omschrijving) return { ok: false, fout: 'gegevens' };
+  var id = schoon(b.id, 40), rij = id && zoek_('Boekingen', id);
+  if (rij) { if (rij.r.Factuur) return { ok: false, fout: 'vast' }; zetRij_(blad_('Boekingen'), rij.nr, d); }
+  else { d.Id = 'b' + Date.now().toString(36); d.Door = wie.mail; d.Op = new Date(); voegToe_('Boekingen', d); }
+  log_(wie.mail, 'boeking bewaard', d.Soort + ' ' + d.Omschrijving + ' € ' + d.Bedrag);
+  return { ok: true };
+}
+
+function verwijderBoeking(wie, id) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Boekingen', schoon(id, 40));
+  if (!rij) return { ok: true };
+  if (rij.r.Factuur) return { ok: false, fout: 'vast' };
+  blad_('Boekingen').deleteRow(rij.nr);
+  log_(wie.mail, 'boeking verwijderd', rij.r.Omschrijving);
+  return { ok: true };
+}
+
+function bewaarInstellingen(wie, inst) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var sh = blad_('Instellingen'), rijen = rijen_('Instellingen');
+  Object.keys(STANDAARD).forEach(function (k) {
+    if (!inst || inst[k] === undefined) return;
+    var v = schoon(inst[k], 300), i = rijen.map(function (r) { return r.Sleutel; }).indexOf(k);
+    if (i >= 0) sh.getRange(i + 2, 2).setValue(v); else sh.appendRow([k, v]);
+  });
+  log_(wie.mail, 'gegevens WaasUp aangepast', '');
+  return { ok: true, inst: instellingen_() };
+}
+
+function instellingen_() {
+  var o = {}; Object.keys(STANDAARD).forEach(function (k) { o[k] = STANDAARD[k]; });
+  rijen_('Instellingen').forEach(function (r) { if (r.Sleutel) o[r.Sleutel] = String(r.Waarde); });
+  return o;
+}
+
+// ---------- Hulpjes ----------
+
+function blad_(n) { var sh = SpreadsheetApp.getActive().getSheetByName(n); if (!sh) throw new Error('Tabblad ' + n + ' ontbreekt: voer installeer uit.'); return sh; }
+function rijen_(n) {
+  var v = blad_(n).getDataRange().getValues(), kop = v.shift() || [];
+  return v.map(function (r) { var o = {}; kop.forEach(function (k, i) { o[k] = r[i]; }); return o; });
+}
+function zoek_(n, id) { var r = rijen_(n); for (var i = 0; i < r.length; i++) if (String(r[i].Id) === id) return { nr: i + 2, r: r[i] }; return null; }
+function voegToe_(n, o) { blad_(n).appendRow(BLADEN[n].map(function (k) { return o[k] === undefined ? '' : o[k]; })); }
+function zetRij_(sh, nr, o) { var kop = BLADEN[sh.getName()]; Object.keys(o).forEach(function (k) { var i = kop.indexOf(k); if (i >= 0) sh.getRange(nr, i + 1).setValue(o[k]); }); }
+function log_(wie, actie, details) { try { voegToe_('Logboek', { Wanneer: new Date(), Wie: wie, Actie: actie, Details: details }); } catch (x) {} }
+function dt_(v) { if (!v) return ''; if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Brussels', 'yyyy-MM-dd'); return String(v).slice(0, 10); }
+function datumOk(s) { s = String(s || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function schoon(s, max) { return String(s === undefined || s === null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 200); }
+function mailOk(m) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m); }
+function html(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function stuurMail(aan, onderwerp, inhoud) {
+  MailApp.sendEmail({ to: aan, subject: onderwerp, name: AFZENDER, replyTo: ANTWOORD_ADRES,
+    htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3B4A63;max-width:520px">' + inhoud +
+      '<p style="margin-top:28px;color:#5A6880;font-size:13px">WaasUp · Vijfhuizenstraat 13, 9140 Temse · waasup.be</p></div>' });
+}
+function uit(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
