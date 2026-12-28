@@ -8,4 +8,4 @@ window.WAASUP_PUSH = 'https://waasupbratgfkg-push.functions.fnc.fr-par.scw.cloud
 
 // Bestuurderszone (waasup.be/bestuur): adres van de Apps Script-webapp van de Sheet "WaasUp Bestuur".
 // Leeg = de zone toont alleen dat ze nog niet gekoppeld is.
-window.WAASUP_BESTUUR_API = '';
+window.WAASUP_BESTUUR_API = 'https://script.google.com/macros/s/AKfycbw6WD_RifVCmKguIOp4M82-7nG0BJCSZcqarUzPzaULHNEHlGDiQnU_OUJXzsp_ItzE/exec';
