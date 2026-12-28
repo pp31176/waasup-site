@@ -11,18 +11,35 @@
 <link rel="stylesheet" href="/assets/site.css">
 <style>
 [hidden]{display:none!important}
-body{background:var(--licht)}
-.top{background:var(--navy);color:#fff}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:14px;padding-bottom:14px}
-.top img{height:48px;width:auto}
-.top strong{font-size:19px;flex:1}
-.top button{background:none;border:1.5px solid #fff;color:#fff;border-radius:999px;min-height:44px;padding:0 18px;font:600 14px Montserrat,Arial,sans-serif;cursor:pointer}
+body{background:#E9EFF8;min-height:100vh}
+/* zachte kleurvlekken achter het glas */
+.gloed{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.gloed i{position:absolute;border-radius:50%;filter:blur(80px)}
+.gloed i:nth-child(1){width:46vmax;height:46vmax;left:-14vmax;top:-12vmax;background:#2f6fd8;opacity:.5}
+.gloed i:nth-child(2){width:34vmax;height:34vmax;left:-6vmax;bottom:-14vmax;background:#FDB112;opacity:.45}
+.gloed i:nth-child(3){width:34vmax;height:34vmax;right:-14vmax;top:24vh;background:#7aa7ff;opacity:.35}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px;background:rgba(255,255,255,.62);border-bottom:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+.top img{height:44px;width:auto}.top strong{flex:1;font-size:17px}
+.menu{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:700 14px Montserrat,Arial,sans-serif;cursor:pointer}
+.zij{position:fixed;z-index:30;left:14px;top:14px;bottom:14px;width:252px;padding:16px 12px;border-radius:24px;display:flex;flex-direction:column;overflow-y:auto;background:linear-gradient(165deg,rgba(255,255,255,.66),rgba(255,255,255,.38));border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 18px 50px -24px rgba(1,23,55,.45)}
+.merk{display:flex;align-items:center;gap:10px;padding:0 8px 14px;margin-bottom:12px;border-bottom:1px solid rgba(1,23,55,.12);font-weight:800;font-size:16px;line-height:1.2}
+.merk img{height:52px;width:auto}
+.lijst{position:relative;display:flex;flex-direction:column;gap:4px}
+.lijst button,.onder button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--navy);font:600 15px Montserrat,Arial,sans-serif;text-align:left;cursor:pointer}
+.lijst button:hover,.onder button:hover{background:rgba(255,255,255,.5)}
+.lijst button[aria-current=page]{font-weight:700;background:none}
+.schuif{position:absolute;left:0;right:0;top:0;height:48px;border-radius:14px;background:linear-gradient(120deg,rgba(253,177,18,.95),rgba(255,205,96,.8));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 22px -12px rgba(253,177,18,.9);transition:transform .38s cubic-bezier(.3,1.25,.5,1)}
+.zij svg,.menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.onder{margin-top:auto;padding-top:12px;border-top:1px solid rgba(1,23,55,.12)}.onder span{display:block;padding:4px 14px;font-size:14px;font-weight:600;color:var(--tekst)}
+.dek{position:fixed;inset:0;z-index:29;background:rgba(1,23,55,.4)}
+#in,.schuifin{animation:schuifin .3s ease-out}
+@keyframes schuifin{from{opacity:0;transform:translateX(18px)}}
+@media(min-width:1000px){body.binnen{padding-left:280px}.binnen .top,.dek{display:none!important}}
+@media(max-width:999px){.zij{width:min(290px,84vw);background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.74));transform:translateX(calc(-100% - 40px));visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}.zij.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}}
+@media(prefers-reduced-motion:reduce){.schuif,.zij,.zij.open{transition:none}#in,.schuifin{animation:none}}
 .zone{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
-.vak{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:24px;margin-bottom:20px}
+.vak{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 40px -28px rgba(1,23,55,.45);border-radius:12px;padding:24px;margin-bottom:20px}
 .login{max-width:460px;margin:32px auto}
-.tabs{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto}
-.tabs button{border:1px solid var(--lijn);background:#fff;color:var(--navy);min-height:48px;padding:0 20px;border-radius:999px;font:700 15px Montserrat,Arial,sans-serif;cursor:pointer;white-space:nowrap}
-.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
 .v{display:flex;flex-direction:column;gap:6px;min-width:0}
 .v label{font-weight:700;font-size:14px}
 .v input,.v select,.v textarea,.regel input,.regel select{width:100%;min-height:48px;padding:10px 12px;border:1px solid #8A97AD;border-radius:8px;font:16px Montserrat,Arial,sans-serif;color:var(--navy);background:#fff}
@@ -33,7 +50,7 @@ body{background:var(--licht)}
 .weg{min-height:48px;border:1px solid var(--lijn);background:#fff;border-radius:8px;font-size:20px;cursor:pointer;color:var(--navy)}
 .h3{font-size:20px;font-weight:700;margin:0}
 .cijfers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
-.cijfer{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:18px}
+.cijfer{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 40px -28px rgba(1,23,55,.45);border-radius:12px;padding:18px}
 .cijfer span{display:block;font-size:13px;color:var(--grijs);font-weight:600}
 .cijfer b{font-size:23px;font-variant-numeric:tabular-nums}
 .item{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--lijn);padding:14px 4px;font:15px/1.45 Montserrat,Arial,sans-serif;color:var(--navy)}
@@ -66,7 +83,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
 .dag.leeg{border-color:transparent}.dag.nu{border:2px solid var(--navy)}.dag.vol{background:#FFF6E0;border-color:var(--geel)}
 .dag span{display:block;font-size:11px;line-height:1.3;font-weight:600;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px;margin-bottom:20px}
-.ev{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.ev{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 40px -28px rgba(1,23,55,.45);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
 .ev .tel{font-size:30px;font-weight:800;line-height:1}.ev .tel small{font-size:14px;font-weight:600;color:var(--grijs)}
 .ev ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55;color:var(--tekst)}.ev p{margin:0;font-size:14px;line-height:1.55;color:var(--tekst)}
 .ev .klein{margin-top:auto;align-self:flex-start}
@@ -91,12 +108,15 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
 .tekst{white-space:pre-wrap;font-size:15px;line-height:1.7}
 .feit{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:0 0 24px}.feit dt{font-weight:700}.feit dd{margin:0}
 @media(max-width:600px){.dag{min-height:46px;text-align:center}.dag span{height:7px;width:7px;border-radius:50%;background:var(--navy);margin:4px auto 0;color:transparent}.regel,.regel.metbtw{grid-template-columns:1fr 1fr 48px}.regel input:first-child{grid-column:1/-1}.vak{padding:18px}}
-@media print{@page{size:A4;margin:14mm}body{background:#fff}.top,.tabs,.geenprint,#melding,.skip{display:none!important}.zone{padding:0;max-width:none}.blad{border:0;padding:0;margin:0}.blad th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{@page{size:A4;margin:14mm}body,body.binnen{background:#fff;padding:0}.top,.zij,.dek,.gloed,.geenprint,#melding,.skip{display:none!important}.zone{padding:0;max-width:none}.blad{border:0;padding:0;margin:0}.blad th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
 <a class="skip" href="#zone">Naar de inhoud</a>
-<header class="top"><div class="wrap"><img src="/images/vos-sleutel.png" alt=""><strong>Bestuurderszone WaasUp</strong><span id="wie"></span><button id="afmelden" type="button" hidden>Afmelden</button></div></header>
+<div class="gloed" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top"><img src="/images/vos-sleutel.png" alt=""><strong>Bestuurderszone WaasUp</strong><button class="menu" id="menu" type="button" aria-controls="zij" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button></header>
+<div class="dek" id="dek" hidden></div>
+<nav class="zij" id="zij" aria-label="Onderdelen" hidden><div class="merk"><img src="/images/vos-sleutel.png" alt=""><span>Bestuurderszone<br>WaasUp</span></div><div class="lijst" id="lijst"></div><div class="onder"><span id="wie"></span><button id="afmelden" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>Afmelden</button></div></nav>
 <main class="zone" id="zone"></main>
 <div id="melding" role="status" hidden></div>
 <dialog id="vraag" aria-labelledby="vraag-t"><div class="stack"><h2 class="h3" id="vraag-t"></h2><p class="lead" id="vraag-p"></p><div class="v" id="vraag-v" hidden><label for="vraag-d">Betaald op</label><input type="date" id="vraag-d"></div><div class="btns"><button class="btn btn-navy" id="vraag-ja" type="button"></button><button class="btn btn-rand" id="vraag-nee" type="button">Annuleren</button></div></div></dialog>
@@ -105,7 +125,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
 (function () {
   'use strict';
   var API = window.WAASUP_BESTUUR_API || '', SLEUTEL = 'waasup-bestuur', zone = document.getElementById('zone');
-  var token = '', D = null, tab = '', jaar = '';
+  var token = '', D = null, tab = '', jaar = '', vuil = false;
   try { token = localStorage.getItem(SLEUTEL) || ''; } catch (x) {}
 
   function $(s) { return document.querySelector(s); }
@@ -145,11 +165,31 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
       d.onclose = function () { ok(uit); }; d.showModal();
     });
   }
-  function laad() { return roep({ actie: 'alles' }).then(function (j) { D = j; }); }
+  function laad() { return roep({ actie: 'alles' }).then(function (j) { D = j; vuil = false; }); }
+
+  // ---------- Zijbalk ----------
+  var ICOON = { kalender: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', evenementen: 'M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z', facturen: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6', balans: 'M5 20V11M12 20V4M19 20v-6', verslagen: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h3', social: 'M4 5h16v11H9l-5 4z', gegevens: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1' };
+  function menu(open) { $('#zij').classList.toggle('open', open); $('#dek').hidden = !open; $('#menu').setAttribute('aria-expanded', open); if (open) { var b = $('#lijst [aria-current]'); if (b) b.focus(); } }
+  $('#menu').onclick = function () { menu(true); }; $('#dek').onclick = function () { menu(false); };
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('#zij').classList.contains('open')) { menu(false); $('#menu').focus(); } });
+  zone.addEventListener('input', function (ev) { if (D && ['zoek', 'jaar', 'ber', 'plak'].indexOf(ev.target.id) < 0) vuil = true; });
+  window.addEventListener('beforeunload', function (ev) { if (vuil && D) ev.preventDefault(); });
+  function binnen(ja) { document.body.classList.toggle('binnen', ja); $('#zij').hidden = $('#menu').hidden = !ja; if (!ja) menu(false); }
+  // Vraagt eerst bevestiging als er nog iets niet bewaard is
+  function weg(verder) { if (!vuil) { verder(); return; } vraag('Niet bewaard', 'Je hebt wijzigingen die nog niet bewaard zijn. Wil je toch verdergaan?', 'Verdergaan zonder bewaren').then(function (ja) { if (ja) { vuil = false; verder(); } }); }
+  function zijbalk(t) {
+    var l = $('#lijst'), sleutels = t.map(function (x) { return x[0]; }).join();
+    if (l.dataset.onderdelen !== sleutels) {
+      l.dataset.onderdelen = sleutels;
+      l.innerHTML = '<span class="schuif" aria-hidden="true"></span>' + t.map(function (x) { return '<button type="button" data-t="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICOON[x[0]] + '"/></svg>' + x[1] + '</button>'; }).join('');
+      l.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { menu(false); weg(function () { tab = b.dataset.t; toon(); }); }; });
+    }
+    l.querySelectorAll('[data-t]').forEach(function (b) { if (b.dataset.t === tab) { b.setAttribute('aria-current', 'page'); l.querySelector('.schuif').style.transform = 'translateY(' + b.offsetTop + 'px)'; } else b.removeAttribute('aria-current'); });
+  }
 
   // ---------- Aanmelden ----------
   function login(tekst) {
-    $('#afmelden').hidden = true; $('#wie').textContent = '';
+    binnen(false); vuil = false;
     if (!API) { zone.innerHTML = '<div class="vak login stack"><h1 class="h2">Aanmelden</h1><p class="lead">De bestuurderszone is nog niet gekoppeld.</p></div>'; return; }
     zone.innerHTML = '<form class="vak login stack" id="f1"><h1 class="h2">Aanmelden</h1><p class="lead">' + e(tekst || 'Vul je e-mailadres in. Je krijgt een code van 6 cijfers per mail.') + '</p><div class="v"><label for="mail">E-mailadres</label><input id="mail" type="email" autocomplete="email" required></div><p class="fout" role="alert"></p><button class="btn btn-navy">Stuur mij een code</button></form>';
     $('#f1').onsubmit = function (ev) { ev.preventDefault(); var m = $('#mail').value.trim(); bezig($('#f1 button'), function () { return roep({ actie: 'code', email: m }).then(function () { codeStap(m); }); }, $('#f1 .fout')); };
@@ -159,14 +199,13 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
     $('#code').focus(); $('#terug').onclick = function () { login(); };
     $('#f2').onsubmit = function (ev) { ev.preventDefault(); bezig($('#f2 button'), function () { return roep({ actie: 'aanmelden', email: m, code: $('#code').value }).then(function (j) { zetToken(j.token); return laad(); }).then(toon); }, $('#f2 .fout')); };
   }
-  $('#afmelden').onclick = function () { zetToken(''); D = null; login('Je bent afgemeld op dit toestel.'); };
+  $('#afmelden').onclick = function () { weg(function () { zetToken(''); D = null; login('Je bent afgemeld op dit toestel.'); }); };
 
   // ---------- Overzicht ----------
   function toon() {
-    $('#afmelden').hidden = false; $('#wie').textContent = 'Dag ' + D.ik.naam;
+    vuil = false; binnen(true); $('#wie').textContent = 'Dag ' + D.ik.naam;
     var t = D.kalender ? [['kalender', 'Kalender'], ['evenementen', 'Evenementen']] : []; t.push(['facturen', 'Facturen'], ['balans', 'Balans']); tab = tab || t[0][0]; if (D.verslagen) t.push(['verslagen', 'Verslagen']); if (D.social) t.push(['social', 'Social media']); if (baas()) t.push(['gegevens', 'Gegevens WaasUp']);
-    zone.innerHTML = '<div class="tabs" role="tablist">' + t.map(function (x) { return '<button role="tab" type="button" data-t="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="in"></div>';
-    zone.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; toon(); }; });
+    zone.innerHTML = '<div id="in"></div>'; zijbalk(t);
     ({ kalender: kalender, evenementen: evenementen, social: social, verslagen: verslagen, facturen: facturen, balans: balans, gegevens: gegevens })[tab](); scrollTo(0, 0);
   }
   function status(f) {
@@ -239,7 +278,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
     $('#regels').oninput = tel; $('#regels').onclick = function (ev) { if (ev.target.classList.contains('weg')) { ev.target.parentNode.remove(); tel(); } };
     $('#erbij').onclick = function () { $('#regels').insertAdjacentHTML('beforeend', regelHtml({ aantal: 1, btw: I.btwStd })); };
     $('#invullen').onclick = function () { var u = ontleed($('#plak').value), n = 0; Object.keys(u).forEach(function (x) { if ($('#k-' + x)) { $('#k-' + x).value = u[x]; n++; } }); meld(n ? n + ' velden ingevuld. Kijk ze even na.' : 'Ik vond geen gegevens in deze tekst.'); };
-    $('#terug').onclick = function () { tab = 'facturen'; toon(); };
+    $('#terug').onclick = function () { weg(function () { tab = 'facturen'; toon(); }); };
     $('#bewaar').onclick = function () { bezig(this, veilig(function () { return bewaar().then(function () { tab = 'facturen'; toon(); meld('Concept bewaard.'); }); }), $('#ff')); };
     $('#voorbeeld').onclick = function () { bezig(this, veilig(function () { return bewaar().then(function () { bekijk(vind(f.id)); }); }), $('#ff')); };
     if (!nieuw) $('#weg').onclick = function () { var b = this; vraag('Concept verwijderen?', 'Dit concept voor ' + f.klant.naam + ' verdwijnt definitief.', 'Verwijderen').then(function (ja) { if (ja) bezig(b, function () { return roep({ actie: 'concept-weg', id: f.id }).then(laad).then(function () { tab = 'facturen'; toon(); meld('Concept verwijderd.'); }); }, $('#ff')); }); };
@@ -299,7 +338,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
       if (!(o.bedrag > 0)) { $('#fb .fout').textContent = 'Vul een bedrag in dat groter is dan 0.'; return; }
       bezig($('#fb .btn-navy'), function () { return roep({ actie: 'boeking', boeking: o }).then(laad).then(function () { jaar = o.datum.slice(0, 4); balans(); meld('Boeking bewaard.'); }); }, $('#fb .fout'));
     };
-    if (b.id) { $('#b-nee').onclick = function () { balans(); }; $('#b-weg').onclick = function () { var k = this; vraag('Boeking verwijderen?', b.omschrijving + ', ' + eur(b.bedrag), 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'boeking-weg', id: b.id }).then(laad).then(function () { balans(); meld('Boeking verwijderd.'); }); }, $('#fb .fout')); }); }; }
+    if (b.id) { $('#b-nee').onclick = function () { vuil = false; balans(); }; $('#b-weg').onclick = function () { var k = this; vraag('Boeking verwijderen?', b.omschrijving + ', ' + eur(b.bedrag), 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'boeking-weg', id: b.id }).then(laad).then(function () { balans(); meld('Boeking verwijderd.'); }); }, $('#fb .fout')); }); }; }
   }
 
   // ---------- Kalender en evenementen ----------
@@ -330,7 +369,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
     $(f).onsubmit = function (ev) { ev.preventDefault(); var o = { Id: k ? k.Id : '' }; velden.forEach(function (x) { o[x] = $('#r-' + x.replace(' ', '')).value.trim(); });
       bezig($(f + ' .btn-navy'), function () { return roep({ actie: actie, rij: o }).then(laad).then(function () { if (actie === 'kalender') maand = o.Datum.slice(0, 7); klaar(); meld('Bewaard.'); }); }, $(f + ' .fout')); };
     if (!k) return;
-    $('#r-nee').onclick = function () { klaar(); };
+    $('#r-nee').onclick = function () { vuil = false; klaar(); };
     $('#r-weg').onclick = function () { var b = this; vraag('Verwijderen?', k.Titel || k.Naam, 'Verwijderen').then(function (ja) { if (ja) bezig(b, function () { return roep({ actie: actie + '-weg', id: k.Id }).then(laad).then(function () { klaar(); meld('Verwijderd.'); }); }, $(f + ' .fout')); }); };
   }
   function evenementen(k) {
@@ -413,7 +452,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
     $('#best').onchange = function () { bij(this.files); this.value = ''; };
     var dr = $('#drop'); dr.ondragover = function (ev) { ev.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = function () { dr.classList.remove('over'); }; dr.ondrop = function (ev) { ev.preventDefault(); dr.classList.remove('over'); bij(ev.dataTransfer.files); };
     $('#v-datum').onchange = function () { var t = $('#v-titel'); if (/^Bestuursvergadering \d\d\/\d\d\/\d{4}$/.test(t.value) && this.value) t.value = 'Bestuursvergadering ' + dag(this.value); };
-    $('#terug').onclick = function () { tab = 'verslagen'; toon(); };
+    $('#terug').onclick = function () { weg(function () { tab = 'verslagen'; toon(); }); };
     function b64(f) { return new Promise(function (ok, nee) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = function () { nee(new Error('Kan ' + f.name + ' niet lezen.')); }; r.readAsDataURL(f); }); }
     $('#fv').onsubmit = function (ev) {
       ev.preventDefault(); ['titel', 'datum', 'begin', 'einde', 'plaats', 'verslaggever', 'gasten', 'tekst'].forEach(function (x) { v[x] = $('#v-' + x).value.trim(); }); v.aanwezig = aan();
@@ -432,7 +471,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
   function gegevens() {
     var L = { naam: 'Officiële naam', straat: 'Straat en nummer', gemeente: 'Postcode en gemeente', ondernemingsnr: 'Ondernemingsnummer', rpr: 'RPR', btwnr: 'Btw-nummer (leeg als WaasUp niet btw-plichtig is)', email: 'E-mailadres', web: 'Website', iban: 'Rekeningnummer (IBAN)', bic: 'BIC', termijn: 'Betaaltermijn in dagen', btwNoot: 'Vermelding over btw', voet: 'Tekst onderaan de factuur' };
     $('#in').innerHTML = '<form class="vak stack" id="fg"><h2 class="h3">Gegevens op de facturen</h2><div class="rij">' + Object.keys(L).map(function (k) { return '<div class="v"><label for="g-' + k + '">' + L[k] + '</label><input id="g-' + k + '" maxlength="300" value="' + e(D.inst[k]) + '"></div>'; }).join('') + '</div><p class="fout" role="alert"></p><button class="btn btn-navy" style="align-self:flex-start">Bewaren</button></form>';
-    $('#fg').onsubmit = function (ev) { ev.preventDefault(); var o = {}; Object.keys(L).forEach(function (k) { o[k] = $('#g-' + k).value.trim(); }); bezig($('#fg button'), function () { return roep({ actie: 'instellingen', inst: o }).then(function (j) { D.inst = j.inst; meld('Gegevens bewaard.'); }); }, $('#fg .fout')); };
+    $('#fg').onsubmit = function (ev) { ev.preventDefault(); var o = {}; Object.keys(L).forEach(function (k) { o[k] = $('#g-' + k).value.trim(); }); bezig($('#fg button'), function () { return roep({ actie: 'instellingen', inst: o }).then(function (j) { D.inst = j.inst; vuil = false; meld('Gegevens bewaard.'); }); }, $('#fg .fout')); };
   }
 
   if (API && token) { zone.innerHTML = '<p class="lead">Even laden…</p>'; laad().then(toon).catch(function (x) { if (token) { zone.innerHTML = '<div class="vak stack"><p class="lead">' + e(x.message) + '</p><button class="btn btn-navy" type="button" style="align-self:flex-start">Opnieuw proberen</button></div>'; $('.vak button').onclick = function () { location.reload(); }; } }); } else login();
