@@ -32,6 +32,12 @@ Alleen in het tabblad **Bestuurders**. Zet Actief op `nee` of wis de rij, en die
 - Een boeking die bij een betaalde factuur hoort, ligt ook vast.
 - Het tabblad **Logboek** toont wie wat deed en wanneer.
 
+## Verslagen van de vergaderingen
+
+- De beheerder maakt, wijzigt en verwijdert verslagen. De andere bestuurders kunnen ze lezen en de bijlagen downloaden.
+- De verslagen staan in het tabblad **Verslagen**. De bijlagen staan in de Drive-map **WaasUp Bestuur - bijlagen**. Deel die map met niemand.
+- Eenmalig na deze uitbreiding: kies in Apps Script de functie **zetVerslagenKlaar**, klik op **▶ Uitvoeren** en geef toestemming voor Google Drive. Maak daarna een nieuwe versie van de implementatie (zie hieronder).
+
 ## Het script vernieuwen (na een wijziging)
 
 1. Open de Sheet **WaasUp Bestuur** › **Extensies › Apps Script**, vervang alles door de nieuwe `WaasUp-bestuur.gs` en klik op 💾.

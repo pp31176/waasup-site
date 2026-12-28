@@ -10,7 +10,10 @@
  *    of verwijderd worden. Zo klopt de nummering altijd.
  *  - Boekhouding: inkomsten, uitgaven en balans. Betalingen, boekingen en de gegevens van WaasUp
  *    kan alleen een bestuurder met de rol "beheerder" invullen.
- *  - Elk tabblad "Logboek" houdt bij wie wat deed en wanneer.
+ *  - Verslagen: de beheerder maakt verslagen van bestuursvergaderingen, met bijlagen. De andere bestuurders
+ *    kunnen ze lezen en de bijlagen openen. De bijlagen staan in de Drive-map "WaasUp Bestuur - bijlagen",
+ *    die met niemand gedeeld is.
+ *  - Het tabblad "Logboek" houdt bij wie wat deed en wanneer.
  *
  * Installeren: zie server/LEESMIJ-bestuur.md
  */
@@ -19,6 +22,7 @@ var BLADEN = {
   Bestuurders: ['E-mail', 'Naam', 'Rol', 'Actief'],
   Facturen: ['Id', 'Nummer', 'Status', 'Factuurdatum', 'Vervaldag', 'Partij', 'Bedrag', 'Betaald op', 'Gemaakt door', 'Gemaakt op', 'Definitief op', 'Gegevens'],
   Boekingen: ['Id', 'Datum', 'Soort', 'Categorie', 'Omschrijving', 'Partij', 'Bedrag', 'Factuur', 'Door', 'Op'],
+  Verslagen: ['Id', 'Datum', 'Titel', 'Aanwezig', 'Gasten', 'Verslag', 'Bijlagen', 'Gemaakt door', 'Gewijzigd op', 'Gegevens'],
   Instellingen: ['Sleutel', 'Waarde'],
   Logboek: ['Wanneer', 'Wie', 'Actie', 'Details']
 };
@@ -31,6 +35,8 @@ var STANDAARD = {
 var AFZENDER = 'WaasUp';
 var ANTWOORD_ADRES = 'info@waasup.be';
 var SESSIE_DAGEN = 30;
+var BIJLAGEN_MAP = 'WaasUp Bestuur - bijlagen';
+var MAX_BIJLAGE = 10 * 1024 * 1024;
 
 // Eenmalig uitvoeren na het plakken (knop ▶ Uitvoeren, functie "installeer")
 function installeer() {
@@ -46,6 +52,12 @@ function installeer() {
   var leeg = ss.getSheetByName('Blad1') || ss.getSheetByName('Sheet1');
   if (leeg && leeg.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(leeg);
   log_('installatie', 'installeer', 'tabbladen klaar');
+}
+
+// Eenmalig uitvoeren na de uitbreiding met verslagen: Google vraagt dan toestemming voor Drive.
+function zetVerslagenKlaar() {
+  blad_('Verslagen'); map_();
+  log_('installatie', 'zetVerslagenKlaar', 'tabblad en map klaar');
 }
 
 function doGet() { return ContentService.createTextOutput('De WaasUp bestuurderszone-server werkt.'); }
@@ -70,6 +82,11 @@ function doPost(e) {
         case 'boeking': return uit(bewaarBoeking(wie, d.boeking));
         case 'boeking-weg': return uit(verwijderBoeking(wie, d.id));
         case 'instellingen': return uit(bewaarInstellingen(wie, d.inst));
+        case 'verslag': return uit(bewaarVerslag(wie, d.verslag));
+        case 'verslag-weg': return uit(verwijderVerslag(wie, d.id));
+        case 'bijlage-bij': return uit(voegBijlageToe(wie, d));
+        case 'bijlage-weg': return uit(verwijderBijlage(wie, d.id, d.bijlage));
+        case 'bijlage': return uit(geefBijlage(wie, d.id, d.bijlage));
         case 'afmelden': return uit({ ok: true });
       }
       return uit({ ok: false, fout: 'actie' });
@@ -150,7 +167,9 @@ function alles(wie) {
     facturen: rijen_('Facturen').map(factuurUitRij_),
     boekingen: rijen_('Boekingen').map(function (r) {
       return { id: r.Id, datum: dt_(r.Datum), soort: r.Soort, categorie: r.Categorie, omschrijving: r.Omschrijving, partij: r.Partij, bedrag: Number(r.Bedrag) || 0, factuurNr: r.Factuur };
-    })
+    }),
+    bestuurders: rijen_('Bestuurders').map(function (r) { return String(r.Naam || '').trim(); }).filter(String),
+    verslagen: rijen_('Verslagen').map(verslagUitRij_)
   };
 }
 
@@ -266,9 +285,100 @@ function instellingen_() {
   return o;
 }
 
+// ---------- Verslagen ----------
+
+function verslagUitRij_(r) {
+  var g = {}; try { g = JSON.parse(r.Gegevens || '{}'); } catch (x) {}
+  g.id = String(r.Id); g.tekst = String(r.Verslag || ''); g.bijlagen = g.bijlagen || [];
+  return g;
+}
+
+function bewaarVerslag(wie, v) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  v = v || {};
+  var namen = rijen_('Bestuurders').map(function (r) { return String(r.Naam || '').trim(); });
+  var tekst = String(v.tekst || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim();
+  if (tekst.length > 45000) return { ok: false, fout: 'te lang' };
+  var g = {
+    titel: schoon(v.titel, 160), datum: datumOk(v.datum), begin: tijdOk(v.begin), einde: tijdOk(v.einde), plaats: schoon(v.plaats, 160),
+    bestuurders: namen.filter(String), gasten: schoon(v.gasten, 500), verslaggever: schoon(v.verslaggever, 60)
+  };
+  g.aanwezig = g.bestuurders.filter(function (n) { return (v.aanwezig || []).indexOf(n) >= 0; });
+  if (!g.titel || !g.datum) return { ok: false, fout: 'gegevens' };
+  var id = schoon(v.id, 40), rij = id && zoek_('Verslagen', id);
+  if (id && !rij) return { ok: false, fout: 'bestaat niet' };
+  if (rij) { var oud = verslagUitRij_(rij.r); g.bijlagen = oud.bijlagen; g.bestuurders = oud.bestuurders || g.bestuurders; g.aanwezig = g.bestuurders.filter(function (n) { return (v.aanwezig || []).indexOf(n) >= 0; }); }
+  else g.bijlagen = [];
+  // Het voorvoegsel ' zorgt dat Sheets de tekst nooit als formule leest
+  var o = { Datum: g.datum, Titel: "'" + g.titel, Aanwezig: g.aanwezig.join(', '), Gasten: "'" + g.gasten, Verslag: "'" + tekst, Bijlagen: g.bijlagen.length, 'Gewijzigd op': new Date(), Gegevens: JSON.stringify(g) };
+  if (rij) zetRij_(blad_('Verslagen'), rij.nr, o);
+  else { id = 'v' + Date.now().toString(36); o.Id = id; o['Gemaakt door'] = wie.mail; voegToe_('Verslagen', o); }
+  log_(wie.mail, 'verslag bewaard', g.datum + ' ' + g.titel);
+  return { ok: true, id: id };
+}
+
+function zetBijlagen_(rij, l) {
+  var g = {}; try { g = JSON.parse(rij.r.Gegevens || '{}'); } catch (x) {}
+  g.bijlagen = l;
+  zetRij_(blad_('Verslagen'), rij.nr, { Bijlagen: l.length, 'Gewijzigd op': new Date(), Gegevens: JSON.stringify(g) });
+}
+
+function voegBijlageToe(wie, d) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Verslagen', schoon(d.id, 40));
+  if (!rij) return { ok: false, fout: 'bestaat niet' };
+  var naam = schoon(d.naam, 150).replace(/[\/\\]/g, '-') || 'bijlage', bytes = Utilities.base64Decode(String(d.data || ''));
+  if (!bytes.length || bytes.length > MAX_BIJLAGE) return { ok: false, fout: 'bestand' };
+  var l = verslagUitRij_(rij.r).bijlagen;
+  if (l.length >= 15) return { ok: false, fout: 'aantal' };
+  var f = map_().createFile(Utilities.newBlob(bytes, schoon(d.type, 100) || 'application/octet-stream', naam));
+  l.push({ id: f.getId(), naam: naam, grootte: bytes.length });
+  zetBijlagen_(rij, l);
+  log_(wie.mail, 'bijlage toegevoegd', naam);
+  return { ok: true };
+}
+
+function verwijderBijlage(wie, id, bijlage) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Verslagen', schoon(id, 40));
+  if (!rij) return { ok: false, fout: 'bestaat niet' };
+  var l = verslagUitRij_(rij.r).bijlagen, b = l.filter(function (x) { return x.id === bijlage; })[0];
+  if (!b) return { ok: true };
+  prullenbak_(b.id); zetBijlagen_(rij, l.filter(function (x) { return x !== b; }));
+  log_(wie.mail, 'bijlage verwijderd', b.naam);
+  return { ok: true };
+}
+
+function verwijderVerslag(wie, id) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Verslagen', schoon(id, 40));
+  if (!rij) return { ok: true };
+  verslagUitRij_(rij.r).bijlagen.forEach(function (b) { prullenbak_(b.id); });
+  blad_('Verslagen').deleteRow(rij.nr);
+  log_(wie.mail, 'verslag verwijderd', rij.r.Titel);
+  return { ok: true };
+}
+
+// Elke aangemelde bestuurder mag een bijlage openen, maar alleen als ze echt bij dat verslag hoort
+function geefBijlage(wie, id, bijlage) {
+  var rij = zoek_('Verslagen', schoon(id, 40));
+  var b = rij && verslagUitRij_(rij.r).bijlagen.filter(function (x) { return x.id === bijlage; })[0];
+  if (!b) return { ok: false, fout: 'bestaat niet' };
+  var blob = DriveApp.getFileById(b.id).getBlob();
+  return { ok: true, naam: b.naam, type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function map_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('BIJLAGEN');
+  if (id) return DriveApp.getFolderById(id);
+  var m = DriveApp.createFolder(BIJLAGEN_MAP); p.setProperty('BIJLAGEN', m.getId()); return m;
+}
+function prullenbak_(id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (x) { console.error(x); } }
+function tijdOk(s) { s = String(s || ''); return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : ''; }
+
 // ---------- Hulpjes ----------
 
-function blad_(n) { var sh = SpreadsheetApp.getActive().getSheetByName(n); if (!sh) throw new Error('Tabblad ' + n + ' ontbreekt: voer installeer uit.'); return sh; }
+function blad_(n) { var sh = SpreadsheetApp.getActive().getSheetByName(n); if (!sh) { sh = SpreadsheetApp.getActive().insertSheet(n); sh.appendRow(BLADEN[n]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, BLADEN[n].length).setFontWeight('bold'); } return sh; }
 function rijen_(n) {
   var v = blad_(n).getDataRange().getValues(), kop = v.shift() || [];
   return v.map(function (r) { var o = {}; kop.forEach(function (k, i) { o[k] = r[i]; }); return o; });

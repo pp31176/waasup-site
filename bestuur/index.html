@@ -59,6 +59,24 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
 .blad .tot td{font-weight:800;font-size:17px;border-bottom:0}
 .blad .betaal{background:var(--licht);border-left:4px solid var(--geel);padding:14px 18px;margin:24px 0}
 .blad footer{color:var(--grijs);font-size:12px;border-top:1px solid var(--lijn);padding-top:14px}
+.kies{position:relative}
+.kies summary{list-style:none;min-height:48px;padding:12px 40px 12px 12px;border:1px solid #8A97AD;border-radius:8px;cursor:pointer;position:relative;font-size:16px}
+.kies summary::-webkit-details-marker{display:none}
+.kies summary::after{content:"";position:absolute;right:16px;top:17px;width:9px;height:9px;border:solid var(--navy);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.kies[open] summary::after{top:22px;transform:rotate(225deg)}
+.kies div{border:1px solid var(--lijn);border-radius:8px;margin-top:6px;padding:6px}
+.kies label{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 10px;font-weight:600;font-size:16px;cursor:pointer;border-radius:6px}
+.kies label:hover{background:var(--licht)}
+.kies input{width:22px;height:22px;min-height:0;accent-color:var(--navy)}
+.drop{border:2px dashed #8A97AD;border-radius:12px;padding:24px;text-align:center;background:var(--licht)}
+.drop.over{border-color:var(--geel);background:#FFF6E0}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop label{cursor:pointer}.drop input:focus-visible+label{outline:3px solid var(--geel);outline-offset:2px}
+.bij{display:flex;align-items:center;gap:12px;border-top:1px solid var(--lijn);padding:10px 4px}
+.bij span{flex:1;min-width:0;overflow-wrap:anywhere}.bij small{color:var(--grijs);display:block}
+.klein{min-height:44px;padding:0 18px;font-size:14px}
+.tekst{white-space:pre-wrap;font-size:15px;line-height:1.7}
+.feit{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:0 0 24px}.feit dt{font-weight:700}.feit dd{margin:0}
 @media(max-width:600px){.regel,.regel.metbtw{grid-template-columns:1fr 1fr 48px}.regel input:first-child{grid-column:1/-1}.vak{padding:18px}}
 @media print{@page{size:A4;margin:14mm}body{background:#fff}.top,.tabs,.geenprint,#melding,.skip{display:none!important}.zone{padding:0;max-width:none}.blad{border:0;padding:0;margin:0}.blad th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
@@ -90,7 +108,7 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
   var mt; function meld(t) { var m = $('#melding'); m.textContent = t; m.hidden = false; clearTimeout(mt); mt = setTimeout(function () { m.hidden = true; }, 4500); }
   function zetToken(t) { token = t; try { t ? localStorage.setItem(SLEUTEL, t) : localStorage.removeItem(SLEUTEL); } catch (x) {} }
 
-  var FOUTEN = { rechten: 'Dit kan alleen de beheerder.', vast: 'Dit ligt vast en kan niet meer gewijzigd worden.', gegevens: 'Er ontbreken nog gegevens.', status: 'Dit kan niet bij deze factuur.', 'bestaat niet': 'Dit concept bestaat niet meer.', code: 'Deze code klopt niet of is verlopen.' };
+  var FOUTEN = { 'te lang': 'Het verslag is te lang. Voeg de volledige tekst toe als bijlage.', bestand: 'Dit bestand is leeg of groter dan 10 MB.', aantal: 'Een verslag kan maximaal 15 bijlagen hebben.', rechten: 'Dit kan alleen de beheerder.', vast: 'Dit ligt vast en kan niet meer gewijzigd worden.', gegevens: 'Er ontbreken nog gegevens.', status: 'Dit kan niet bij deze factuur.', 'bestaat niet': 'Dit bestaat niet meer.', code: 'Deze code klopt niet of is verlopen.' };
   function roep(o) {
     o.token = token;
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
@@ -133,10 +151,10 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
   // ---------- Overzicht ----------
   function toon() {
     $('#afmelden').hidden = false; $('#wie').textContent = 'Dag ' + D.ik.naam;
-    var t = [['facturen', 'Facturen'], ['balans', 'Balans']]; if (baas()) t.push(['gegevens', 'Gegevens WaasUp']);
+    var t = [['facturen', 'Facturen'], ['balans', 'Balans']]; if (D.verslagen) t.push(['verslagen', 'Verslagen']); if (baas()) t.push(['gegevens', 'Gegevens WaasUp']);
     zone.innerHTML = '<div class="tabs" role="tablist">' + t.map(function (x) { return '<button role="tab" type="button" data-t="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="in"></div>';
     zone.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; toon(); }; });
-    ({ facturen: facturen, balans: balans, gegevens: gegevens })[tab](); scrollTo(0, 0);
+    ({ verslagen: verslagen, facturen: facturen, balans: balans, gegevens: gegevens })[tab](); scrollTo(0, 0);
   }
   function status(f) {
     if (f.status === 'concept') return '<span class="st">Concept</span>';
@@ -269,6 +287,76 @@ dialog::backdrop{background:rgba(1,23,55,.55)}
       bezig($('#fb .btn-navy'), function () { return roep({ actie: 'boeking', boeking: o }).then(laad).then(function () { jaar = o.datum.slice(0, 4); balans(); meld('Boeking bewaard.'); }); }, $('#fb .fout'));
     };
     if (b.id) { $('#b-nee').onclick = function () { balans(); }; $('#b-weg').onclick = function () { var k = this; vraag('Boeking verwijderen?', b.omschrijving + ', ' + eur(b.bedrag), 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'boeking-weg', id: b.id }).then(laad).then(function () { balans(); meld('Boeking verwijderd.'); }); }, $('#fb .fout')); }); }; }
+  }
+
+  // ---------- Verslagen ----------
+  var zoekt = '';
+  function mb(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB'; }
+  function lang(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function vindV(id) { return D.verslagen.filter(function (v) { return v.id === id; })[0]; }
+  function verslagen() {
+    $('#in').innerHTML = (baas() ? '<div class="btns" style="margin:0 0 20px"><button class="btn btn-geel" id="vn" type="button">Nieuw verslag</button></div>' : '') +
+      '<section class="vak stack"><h2 class="h3">Verslagen van de vergaderingen</h2><div class="v"><label for="zoek">Zoeken</label><input id="zoek" type="search" placeholder="Onderwerp, naam, datum of woord uit het verslag" value="' + e(zoekt) + '"></div><div id="vl"></div></section>';
+    function vul() {
+      var w = zoekt.toLowerCase().split(/\s+/).filter(Boolean), l = D.verslagen.filter(function (v) {
+        var t = [v.titel, dag(v.datum), lang(v.datum), v.plaats, (v.aanwezig || []).join(' '), v.gasten, v.tekst, v.bijlagen.map(function (b) { return b.naam; }).join(' ')].join(' ').toLowerCase();
+        return w.every(function (x) { return t.indexOf(x) >= 0; });
+      }).sort(function (a, b) { return a.datum + a.begin < b.datum + b.begin ? 1 : -1; });
+      $('#vl').innerHTML = l.map(function (v) { var n = v.bijlagen.length; return '<button type="button" class="item" data-v="' + e(v.id) + '"><span class="m"><b>' + e(v.titel) + '</b><small>' + e(lang(v.datum)) + ' · aanwezig: ' + (e((v.aanwezig || []).join(', ')) || 'niet ingevuld') + '</small></span>' + (n ? '<span class="st">' + n + (n === 1 ? ' bijlage' : ' bijlagen') + '</span>' : '') + '</button>'; }).join('') || '<p class="small">' + (zoekt ? 'Geen verslag gevonden.' : 'Er zijn nog geen verslagen.') + '</p>';
+      zone.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { leesV(vindV(b.dataset.v)); }; });
+    }
+    $('#zoek').oninput = function () { zoekt = this.value; vul(); }; if (baas()) $('#vn').onclick = function () { maakV(null); }; vul();
+  }
+  function leesV(v) {
+    var weg = (v.bestuurders || []).filter(function (n) { return v.aanwezig.indexOf(n) < 0; });
+    zone.innerHTML = '<div class="btns geenprint" style="margin:0 0 20px"><button class="btn btn-rand" type="button" id="terug">← Verslagen</button><button class="btn btn-navy" type="button" id="pdf">Afdrukken of bewaren als pdf</button>' + (baas() ? '<button class="btn btn-rand" type="button" id="pas">Aanpassen</button>' : '') + '</div><p class="fout geenprint" id="ff" role="alert"></p>' +
+      '<article class="blad"><header><img src="/images/logo-waasup.png" alt="WaasUp"><div>Verslag</div></header><h2>' + e(v.titel) + '</h2><dl class="feit" style="margin-top:18px">' +
+      [['Datum', lang(v.datum)], ['Tijd', v.begin && v.begin + (v.einde ? ' tot ' + v.einde : '') + ' uur'], ['Plaats', v.plaats], ['Aanwezig', v.aanwezig.join(', ')], ['Niet aanwezig', weg.join(', ')], ['Gasten en nieuwe leden', v.gasten], ['Verslag door', v.verslaggever]].map(function (x) { return x[1] ? '<dt>' + x[0] + '</dt><dd>' + e(x[1]) + '</dd>' : ''; }).join('') + '</dl><div class="tekst">' + (e(v.tekst) || 'Zie de bijlagen.') + '</div></article>' +
+      (v.bijlagen.length ? '<section class="vak geenprint"><h2 class="h3" style="margin-bottom:12px">Bijlagen</h2>' + v.bijlagen.map(function (b) { return '<div class="bij"><span><b>' + e(b.naam) + '</b><small>' + mb(b.grootte) + '</small></span><button class="btn btn-rand klein" type="button" data-d="' + e(b.id) + '">Downloaden</button></div>'; }).join('') + '</section>' : '');
+    $('#terug').onclick = function () { tab = 'verslagen'; toon(); };
+    $('#pdf').onclick = function () { var t = document.title; document.title = 'WaasUp verslag ' + v.datum; print(); document.title = t; };
+    if (baas()) $('#pas').onclick = function () { maakV(v); };
+    zone.querySelectorAll('[data-d]').forEach(function (k) { k.onclick = function () { bezig(k, function () { return roep({ actie: 'bijlage', id: v.id, bijlage: k.dataset.d }).then(function (j) {
+      var s = atob(j.data), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      var a = document.createElement('a'), url = URL.createObjectURL(new Blob([u], { type: 'application/octet-stream' })); a.href = url; a.download = j.naam; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }); }, $('#ff')); }; });
+    scrollTo(0, 0);
+  }
+  function maakV(v) {
+    var nieuw = !v, nu = new Date(), nieuwe = [];
+    v = v ? JSON.parse(JSON.stringify(v)) : { titel: 'Bestuursvergadering ' + dag(vandaag()), datum: vandaag(), begin: ('0' + nu.getHours()).slice(-2) + ':' + ('0' + nu.getMinutes()).slice(-2), einde: '', plaats: '', aanwezig: [], bestuurders: D.bestuurders, gasten: '', tekst: '', verslaggever: D.ik.naam, bijlagen: [] };
+    function i(id, l, x) { return '<div class="v"><label for="v-' + id + '">' + l + '</label><input id="v-' + id + '" value="' + e(v[id]) + '" ' + (x || '') + '></div>'; }
+    zone.innerHTML = '<div class="btns" style="margin:0 0 20px"><button class="btn btn-rand" type="button" id="terug">← Verslagen</button></div><h1 class="h2" style="margin-bottom:20px">' + (nieuw ? 'Nieuw verslag' : 'Verslag aanpassen') + '</h1><form id="fv">' +
+      '<section class="vak stack"><h2 class="h3">Vergadering</h2>' + i('titel', 'Titel', 'required maxlength="160"') + '<div class="rij">' + i('datum', 'Datum', 'type="date" required') + i('begin', 'Beginuur', 'type="time"') + i('einde', 'Einduur', 'type="time"') + '</div><div class="rij">' + i('plaats', 'Plaats', 'maxlength="160"') + i('verslaggever', 'Verslag door', 'maxlength="60"') + '</div></section>' +
+      '<section class="vak stack"><h2 class="h3">Wie was erbij?</h2><div class="v"><b style="font-size:14px" id="l-aan">Aanwezige bestuurders</b><details class="kies" id="kies"><summary aria-labelledby="l-aan gekozen"><span id="gekozen"></span></summary><div>' + v.bestuurders.map(function (n) { return '<label><input type="checkbox" value="' + e(n) + '"' + (v.aanwezig.indexOf(n) >= 0 ? ' checked' : '') + '>' + e(n) + '</label>'; }).join('') + '</div></details></div>' + i('gasten', 'Gasten en nieuwe leden', 'maxlength="500" placeholder="Namen, gescheiden door een komma"') + '</section>' +
+      '<section class="vak stack"><h2 class="h3">Verslag</h2><div class="v"><label for="v-tekst">Tekst van het verslag</label><textarea id="v-tekst" maxlength="45000" style="min-height:300px" placeholder="Typ of plak hier het verslag">' + e(v.tekst) + '</textarea></div><div class="drop" id="drop"><input type="file" id="best" multiple><label for="best"><b>Kies bestanden</b> of sleep ze hierheen<br><span class="small">Word, pdf, foto of audio, maximaal 10 MB per bestand</span></label></div><div id="bl"></div></section>' +
+      '<p class="fout" id="ff" role="alert"></p><div class="btns"><button class="btn btn-navy" id="vb">Verslag bewaren</button>' + (nieuw ? '' : '<button class="btn btn-rand" type="button" id="vw">Verslag verwijderen</button>') + '</div></form>';
+    function aan() { return [].map.call(zone.querySelectorAll('#kies input:checked'), function (x) { return x.value; }); }
+    function gek() { $('#gekozen').textContent = aan().join(', ') || 'Duid aan wie er was'; } $('#kies').onchange = gek; gek();
+    function bl() {
+      $('#bl').innerHTML = v.bijlagen.concat(nieuwe).map(function (b, n) { return '<div class="bij"><span><b>' + e(b.naam || b.name) + '</b><small>' + mb(b.grootte || b.size) + (b.id ? '' : ' · wordt toegevoegd bij het bewaren') + '</small></span><button class="weg" style="width:48px" type="button" data-n="' + n + '" aria-label="' + e(b.naam || b.name) + ' verwijderen">×</button></div>'; }).join('');
+      zone.querySelectorAll('[data-n]').forEach(function (k) { k.onclick = function () {
+        var n = +k.dataset.n, b = v.bijlagen[n]; if (!b) { nieuwe.splice(n - v.bijlagen.length, 1); bl(); return; }
+        vraag('Bijlage verwijderen?', b.naam, 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'bijlage-weg', id: v.id, bijlage: b.id }).then(function () { v.bijlagen.splice(n, 1); bl(); return laad(); }); }, $('#ff')); });
+      }; });
+    }
+    function bij(l) { var g = []; [].forEach.call(l, function (f) { f.size && f.size <= 10485760 ? nieuwe.push(f) : g.push(f.name); }); $('#ff').textContent = g.length ? 'Leeg of groter dan 10 MB: ' + g.join(', ') : ''; bl(); }
+    $('#best').onchange = function () { bij(this.files); this.value = ''; };
+    var dr = $('#drop'); dr.ondragover = function (ev) { ev.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = function () { dr.classList.remove('over'); }; dr.ondrop = function (ev) { ev.preventDefault(); dr.classList.remove('over'); bij(ev.dataTransfer.files); };
+    $('#v-datum').onchange = function () { var t = $('#v-titel'); if (/^Bestuursvergadering \d\d\/\d\d\/\d{4}$/.test(t.value) && this.value) t.value = 'Bestuursvergadering ' + dag(this.value); };
+    $('#terug').onclick = function () { tab = 'verslagen'; toon(); };
+    function b64(f) { return new Promise(function (ok, nee) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = function () { nee(new Error('Kan ' + f.name + ' niet lezen.')); }; r.readAsDataURL(f); }); }
+    $('#fv').onsubmit = function (ev) {
+      ev.preventDefault(); ['titel', 'datum', 'begin', 'einde', 'plaats', 'verslaggever', 'gasten', 'tekst'].forEach(function (x) { v[x] = $('#v-' + x).value.trim(); }); v.aanwezig = aan();
+      bezig($('#vb'), function () {
+        return roep({ actie: 'verslag', verslag: v }).then(function (j) {
+          v.id = j.id;
+          return nieuwe.slice().reduce(function (p, f, n) { return p.then(function () { $('#vb').textContent = 'Bijlage ' + (n + 1) + ' uploaden…'; return b64(f); }).then(function (d) { return roep({ actie: 'bijlage-bij', id: v.id, naam: f.name, type: f.type, data: d }); }).then(function () { nieuwe.splice(nieuwe.indexOf(f), 1); }); }, Promise.resolve());
+        }).then(laad, function (x) { if (!v.id || !D) throw x; return laad().then(function () { if (vindV(v.id)) v.bijlagen = vindV(v.id).bijlagen; bl(); throw x; }); }).then(function () { leesV(vindV(v.id)); meld('Verslag bewaard.'); });
+      }, $('#ff'));
+    };
+    if (!nieuw) $('#vw').onclick = function () { var k = this; vraag('Verslag verwijderen?', v.titel + '. De bijlagen gaan naar de prullenbak van Google Drive.', 'Verwijderen').then(function (ja) { if (ja) bezig(k, function () { return roep({ actie: 'verslag-weg', id: v.id }).then(laad).then(function () { tab = 'verslagen'; toon(); meld('Verslag verwijderd.'); }); }, $('#ff')); }); };
+    bl(); scrollTo(0, 0);
   }
 
   // ---------- Gegevens WaasUp ----------
