@@ -38,6 +38,12 @@ Alleen in het tabblad **Bestuurders**. Zet Actief op `nee` of wis de rij, en die
 - Het tabblad **Social** wordt ingevuld met de cijfers uit Buffer: één rij per bericht per kanaal, met als Status `gepland` of `geplaatst`.
 - Zet bij evenementen alleen aantallen, geen namen van deelnemers of vrijwilligers.
 
+## Home en Het Schip
+
+- Alles staat in één dashboard. Elke bestuurder ziet Home; de onderdelen onder "Het Schip" krijgt alleen de beheerder.
+- De tabbladen **Stappen**, **Subsidies**, **Begroting** en **Overzicht** horen daarbij. Overzicht bevat de cijfers, meldingen, partners en mails.
+- De pagina haalt elk kwartier de nieuwste gegevens uit de Sheet, behalve als iemand iets aan het invullen is.
+
 ## Verslagen van de vergaderingen
 
 - De beheerder maakt, wijzigt en verwijdert verslagen. De andere bestuurders kunnen ze lezen en de bijlagen downloaden.

@@ -15,6 +15,9 @@
  *    die met niemand gedeeld is.
  *  - Kalender, evenementen en social media: elke bestuurder ziet ze, de beheerder vult kalender en evenementen aan.
  *    Van deelnemers en vrijwilligers staan er alleen aantallen in, nooit namen.
+ *  - Home: cijfers en meldingen voor elke bestuurder. Een bestuurder ziet alleen meldingen met "bestuur": true.
+ *  - Het Schip: taken, vrienden en vrijwilligers, partners, mails, subsidies en jaarrekening. Alleen de beheerder
+ *    krijgt deze gegevens; de server stuurt ze niet naar de andere bestuurders.
  *  - Het tabblad "Logboek" houdt bij wie wat deed en wanneer.
  *
  * Installeren: zie server/LEESMIJ-bestuur.md
@@ -28,6 +31,10 @@ var BLADEN = {
   Kalender: ['Id', 'Datum', 'Uur', 'Titel', 'Plaats', 'Info'],
   Evenementen: ['Id', 'Naam', 'Datum', 'Uur', 'Periode', 'Plaats', 'Fase', 'Stand', 'Te doen'],
   Social: ['Id', 'Datum', 'Uur', 'Kanaal', 'Status', 'Tekst', 'Weergaven', 'Bereik', 'Likes', 'Reacties', 'Delen', 'Bijgewerkt'],
+  Stappen: ['Id', 'Wat', 'Stroom', 'Soort', 'Datum', 'Volgorde', 'Klaar', 'Link', 'Nota'],
+  Subsidies: ['Id', 'Naam', 'Bedrag', 'Datum', 'Status', 'Voor', 'Link', 'Nota'],
+  Begroting: ['Id', 'Gegevens'],
+  Overzicht: ['Id', 'Gegevens'],
   Instellingen: ['Sleutel', 'Waarde'],
   Logboek: ['Wanneer', 'Wie', 'Actie', 'Details']
 };
@@ -40,7 +47,7 @@ var STANDAARD = {
 var AFZENDER = 'WaasUp';
 var ANTWOORD_ADRES = 'info@waasup.be';
 // In deze tabbladen is alles tekst, zodat Sheets datums en uren niet omzet
-var TEKSTBLADEN = ['Kalender', 'Evenementen', 'Social'];
+var TEKSTBLADEN = ['Kalender', 'Evenementen', 'Social', 'Stappen', 'Subsidies', 'Begroting', 'Overzicht'];
 var SESSIE_DAGEN = 30;
 var BIJLAGEN_MAP = 'WaasUp Bestuur - bijlagen';
 var MAX_BIJLAGE = 10 * 1024 * 1024;
@@ -93,6 +100,13 @@ function doPost(e) {
         case 'kalender-weg': return uit(verwijderRij_(wie, 'Kalender', d.id));
         case 'evenement': return uit(bewaarRij_(wie, 'Evenementen', d.rij));
         case 'evenement-weg': return uit(verwijderRij_(wie, 'Evenementen', d.id));
+        case 'stap': return uit(bewaarRij_(wie, 'Stappen', d.rij));
+        case 'stap-weg': return uit(verwijderRij_(wie, 'Stappen', d.id));
+        case 'stap-klaar': return uit(zetKlaar(wie, d.id, d.klaar));
+        case 'subsidie': return uit(bewaarRij_(wie, 'Subsidies', d.rij));
+        case 'subsidie-weg': return uit(verwijderRij_(wie, 'Subsidies', d.id));
+        case 'begroting': return uit(bewaarBegroting(wie, d.jaar, d.begroting));
+        case 'vrienden': return uit(geefVrienden(wie));
         case 'verslag': return uit(bewaarVerslag(wie, d.verslag));
         case 'verslag-weg': return uit(verwijderVerslag(wie, d.id));
         case 'bijlage-bij': return uit(voegBijlageToe(wie, d));
@@ -173,8 +187,11 @@ function bestuurder_(mail) {
 // ---------- Gegevens ----------
 
 function alles(wie) {
+  var o = overzicht_(), baas = wie.rol === 'beheerder';
   return {
     ok: true, ik: wie, inst: instellingen_(),
+    home: { stand: o.stand || '', volgers: o.volgers, linkedin: o.linkedin, cijfers: o.cijfers || [], meldingen: (o.meldingen || []).filter(function (m) { return baas || m.bestuur === true; }) },
+    schip: baas ? { stappen: rijen_('Stappen').map(tekstRij_), subsidies: rijen_('Subsidies').map(tekstRij_), begroting: begroting_(), partners: o.partners || [], mails: o.mails || [], planning: o.planning || [], links: o.links || [] } : undefined,
     facturen: rijen_('Facturen').map(factuurUitRij_),
     boekingen: rijen_('Boekingen').map(function (r) {
       return { id: r.Id, datum: dt_(r.Datum), soort: r.Soort, categorie: r.Categorie, omschrijving: r.Omschrijving, partij: r.Partij, bedrag: Number(r.Bedrag) || 0, factuurNr: r.Factuur };
@@ -297,6 +314,47 @@ function instellingen_() {
   return o;
 }
 
+// ---------- Het Schip (alleen beheerder) ----------
+
+// Tabblad Overzicht: één rij per onderdeel (stand, cijfers, meldingen, partners, mails, planning, deelnemers,
+// vrijwilligers, vriendenlijst), met de inhoud als JSON. De dagelijkse taak vult dit in.
+function json_(blad) {
+  var o = {};
+  rijen_(blad).forEach(function (r) { try { o[String(r.Id)] = JSON.parse(String(r.Gegevens)); } catch (x) {} });
+  return o;
+}
+function overzicht_() { return json_('Overzicht'); }
+function begroting_() { return json_('Begroting'); }
+
+function zetKlaar(wie, id, klaar) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var rij = zoek_('Stappen', schoon(id, 40));
+  if (!rij) return { ok: false, fout: 'bestaat niet' };
+  zetRij_(blad_('Stappen'), rij.nr, { Klaar: klaar ? 'ja' : '' });
+  log_(wie.mail, klaar ? 'taak klaar' : 'taak weer open', rij.r.Wat);
+  return { ok: true };
+}
+
+function bewaarBegroting(wie, jaar, b) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  jaar = String(jaar || ''); if (!/^20\d\d$/.test(jaar)) return { ok: false, fout: 'gegevens' };
+  var o = {}; ['begin', 'b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'].forEach(function (k) { o[k] = Math.round((Number((b || {})[k]) || 0) * 100) / 100; });
+  var rij = zoek_('Begroting', jaar), g = JSON.stringify(o);
+  if (rij) zetRij_(blad_('Begroting'), rij.nr, { Gegevens: g }); else voegToe_('Begroting', { Id: jaar, Gegevens: g });
+  log_(wie.mail, 'begroting bewaard', jaar);
+  return { ok: true };
+}
+
+// Leest de lijst rechtstreeks uit de Sheet "WaasUp Vrienden". De id staat in het tabblad Overzicht, rij vriendenlijst.
+function geefVrienden(wie) {
+  if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
+  var o = overzicht_(), sh = o.vriendenlijst && SpreadsheetApp.openById(o.vriendenlijst).getSheetByName('Vrienden');
+  var v = sh ? sh.getDataRange().getDisplayValues().slice(1) : [];
+  return { ok: true, vrijwilligers: o.vrijwilligers || [], deelnemers: o.deelnemers || [], vrienden: v.filter(function (r) { return r[2] || r[4]; }).map(function (r) {
+    return { op: r[0], nr: r[1], naam: [r[2], r[3]].filter(String).join(' '), mail: String(r[4]).toLowerCase(), gsm: String(r[5]).replace(/^'/, ''), volw: r[6], kind: r[7], gezin: r[8], tot: r[9], type: r[10], straat: r[11], bron: r[12], dieren: r[15] || '' };
+  }) };
+}
+
 // ---------- Kalender en evenementen ----------
 
 function tekstRij_(r) {
@@ -308,12 +366,15 @@ function tekstRij_(r) {
 function bewaarRij_(wie, blad, v) {
   if (wie.rol !== 'beheerder') return { ok: false, fout: 'rechten' };
   v = v || {};
-  var o = {}, naam = blad === 'Kalender' ? 'Titel' : 'Naam';
+  var o = {}, naam = { Kalender: 'Titel', Stappen: 'Wat' }[blad] || 'Naam';
   BLADEN[blad].slice(1).forEach(function (k) {
     if (k === 'Datum') o[k] = datumOk(v[k]);
     else if (k === 'Uur') o[k] = tijdOk(v[k]);
     else if (k === 'Te doen') o[k] = String(v[k] || '').split(/\n/).map(function (l) { return schoon(l, 200); }).filter(String).slice(0, 20).join('\n');
-    else o[k] = schoon(v[k], 300);
+    else if (k === 'Link') o[k] = /^https:\/\//.test(String(v[k] || '')) ? schoon(v[k], 400) : '';
+    else if (k === 'Klaar') o[k] = v[k] ? 'ja' : '';
+    else if (k === 'Soort') o[k] = ['auto', 'zelf', 'bouw'].indexOf(v[k]) >= 0 ? v[k] : 'zelf';
+    else o[k] = schoon(v[k], k === 'Nota' ? 800 : 300);
   });
   if (!o[naam] || (blad === 'Kalender' && !o.Datum)) return { ok: false, fout: 'gegevens' };
   Object.keys(o).forEach(function (k) { if (o[k]) o[k] = "'" + o[k]; });       // altijd tekst, nooit een formule
@@ -329,7 +390,7 @@ function verwijderRij_(wie, blad, id) {
   var rij = zoek_(blad, schoon(id, 40));
   if (!rij) return { ok: true };
   blad_(blad).deleteRow(rij.nr);
-  log_(wie.mail, blad.toLowerCase() + ' verwijderd', rij.r.Titel || rij.r.Naam);
+  log_(wie.mail, blad.toLowerCase() + ' verwijderd', rij.r.Titel || rij.r.Naam || rij.r.Wat);
   return { ok: true };
 }
 

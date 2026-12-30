@@ -1,0 +1,16 @@
+{
+  "name": "WaasUp Dashboard",
+  "short_name": "WaasUp Dashboard",
+  "lang": "nl-BE",
+  "id": "/bestuur/",
+  "start_url": "/bestuur/",
+  "scope": "/bestuur/",
+  "display": "standalone",
+  "background_color": "#E9EFF8",
+  "theme_color": "#011737",
+  "icons": [
+    { "src": "/images/app/icoon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/icoon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/icoon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
